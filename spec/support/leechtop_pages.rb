@@ -3,7 +3,9 @@
 
 # Copyright (c) 2026 Vitalii Lazebnyi
 
+require 'down'
 require 'json'
+require 'net/http'
 require 'uri'
 
 # Builds the pages leechtop.com serves and stubs them with WebMock, so that no example reaches the network.
@@ -53,5 +55,15 @@ module LeechtopPages
     stub_page(url, file_page(filename: filename, data_p: data_p))
     stub_direct_link(direct_link, data_p: data_p)
     stub_file(direct_link, body, headers: file.fetch(:headers, {}))
+  end
+
+  # A download as Down opens it, without any request: the +chunks+ of its body, the +size+ the server announces,
+  # the +headers+ of the response (named like those of WebMock: +content_disposition+) and the +path+ of the URL
+  # that answered (the last one, after redirects). +type+ is the class of the stream, Down's own by default.
+  def opened_download(chunks: [], size: nil, headers: {}, path: '/files/url.zip', type: Down::ChunkedIO)
+    response = instance_double(Net::HTTPOK, uri: URI("https://cdn.example#{path}"))
+    # Down names the headers like this: Content-Disposition.
+    headers = headers.transform_keys { |name| name.to_s.split('_').map(&:capitalize).join('-') }
+    type.new(chunks: chunks.each, size: size, rewindable: false, data: { headers: headers, response: response })
   end
 end

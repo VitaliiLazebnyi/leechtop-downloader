@@ -7,7 +7,8 @@
 # Runs the ORIGINAL spec files of this gem (as they were on `main` before the hardening pass) against the
 # current `lib/`, to prove that the public behavior did not change. Every example of the original suite must
 # pass; there is no list of tolerated failures. The only edits made to the original files are listed below,
-# each with its reason; the expectations themselves are unchanged.
+# each with its reason; the expectations themselves are unchanged. The one feature that was removed on purpose
+# (the per-file lock, edit 5) has its examples left out, by name and by count.
 
 require 'fileutils'
 require 'json'
@@ -17,6 +18,10 @@ require 'open3'
 ORIGINAL_COMMIT = '33edfa900a273c72cd9423c433203c9fe70bc91f'
 # How many examples that suite has; fewer would mean part of it silently stopped running.
 ORIGINAL_EXAMPLES = 43
+# How many of them specify the per-file lock that was removed (edit 5).
+REMOVED_EXAMPLES = 4
+# The tag that leaves those examples out of the run.
+REMOVED_TAG = 'removed_download_lock'
 
 root = File.expand_path('..', __dir__)
 work = File.join(root, 'tmp', 'legacy')
@@ -74,15 +79,16 @@ LegacySuite.adapt(
     #    now hands every URL to a Downloader built from its options) and File.readlines(path,
     #    chomp: true) (the file is now read line by line with File.foreach, as UTF-8 explicitly, replacing
     #    the global Encoding settings of the executable, which Ruby warns about). The example still checks
-    #    that exactly the two non-empty lines are processed, with the default options.
+    #    that exactly the two non-empty lines are processed, with the default options (which now include the
+    #    default size limit of 20 GB, see edit 7).
     [
       'allow(File).to receive(:readlines).with(file_path, chomp: true)',
       'allow(File).to receive(:foreach).with(file_path, chomp: true, encoding: Encoding::UTF_8)'
     ],
     ['allow(cli).to receive(:process_url)', <<~RUBY.strip],
       downloader = LeechtopDownloader::Downloader.new(skip_existing: true, destination: '.')
-              allow(LeechtopDownloader::Downloader).to receive(:new).with(skip_existing: true, destination: '.')
-                .and_return(downloader)
+              allow(LeechtopDownloader::Downloader).to receive(:new)
+                .with(skip_existing: true, destination: '.', max_size: 20_000_000_000).and_return(downloader)
               allow(downloader).to receive(:process)
     RUBY
     [
@@ -100,15 +106,46 @@ LegacySuite.adapt(
   ]
 )
 
+# 5. The per-file lock (`<name>.lock` next to the download) was removed: a lock file left behind by a killed run
+#    made every later run skip that file forever, and the application lock (LT-REQ-007) already keeps two
+#    instances from downloading at once. The four examples of the context that specifies that lock file (its
+#    creation, its removal, and the "currently being downloaded by another process" message) are left out.
+LegacySuite.adapt(
+  cli_spec,
+  [["'when concurrent downloading occurs' do", "'when concurrent downloading occurs', :#{REMOVED_TAG} do"]]
+)
+
+# 7. The file is no longer downloaded into a temporary file by Down.download and copied from there: it is
+#    opened with Down.open and streamed straight into the destination (BUG-LT-018), without the cache that
+#    would let the stream be rewound (`rewindable: false`; that cache is a temporary file again). The examples
+#    that stub the Down call stub the new one; what they expect of Client.download and
+#    Client.download_from_html (the stream that Down returns, and the DownloadError messages) is unchanged.
+LegacySuite.adapt(
+  File.join(work, 'spec', 'leechtop_downloader', 'client_spec.rb'),
+  [
+    ['allow(Down).to receive(:download)', 'allow(Down).to receive(:open)'],
+    ['read_timeout: 60)', 'read_timeout: 60, rewindable: false)']
+  ]
+)
+
 # 4. Like this release's spec_helper, every Sorbet signature is evaluated once the code is loaded: an example
 #    that stubs a method whose signature was never evaluated makes sorbet-runtime drop it with a warning.
 File.write(File.join(work, 'spec', 'evaluate_signatures.rb'), "T::Utils.run_all_sig_blocks\n")
 
 result = File.join(work, 'result.json')
 rspec = %W[bundle exec rspec --options #{File::NULL} -I spec -r spec_helper -r evaluate_signatures]
-rspec.concat(['--format', 'json', '--out', result], Dir.glob('spec/**/*_spec.rb', base: work))
+rspec.push('--tag', "~#{REMOVED_TAG}", '--format', 'json', '--out', result)
+rspec.concat(Dir.glob('spec/**/*_spec.rb', base: work))
+# 6. The application lock moved from the temporary directory (which the original spec_helper redirects through
+#    TMPDIR) to the state directory of the user; XDG_STATE_HOME keeps it inside the work directory, so that the
+#    suite neither touches the home directory nor is locked out by a running downloader.
 # The per-example JSON result is judged, not the exit code.
-system({ 'BUNDLE_GEMFILE' => File.join(root, 'Gemfile') }, *rspec, chdir: work, out: File::NULL)
+system(
+  { 'BUNDLE_GEMFILE' => File.join(root, 'Gemfile'), 'XDG_STATE_HOME' => File.join(work, 'state') },
+  *rspec,
+  chdir: work,
+  out: File::NULL
+)
 
 report = JSON.parse(File.read(result))
 failed =
@@ -118,8 +155,8 @@ failed =
     "#{example.fetch('full_description')}: #{example.dig('exception', 'message')}"
   end
 count = report.dig('summary', 'example_count')
-puts "Original suite: #{count} examples, #{failed.size} failing"
+puts "Original suite: #{count} examples (#{REMOVED_EXAMPLES} left out), #{failed.size} failing"
 failed.each { |name| warn "FAILURE: #{name}" }
 errors = report.dig('summary', 'errors_outside_of_examples_count') || 0
 warn "#{errors} error(s) outside of examples (the suite did not load)" if errors.positive?
-exit(failed.empty? && errors.zero? && count == ORIGINAL_EXAMPLES ? 0 : 1)
+exit(failed.empty? && errors.zero? && count == ORIGINAL_EXAMPLES - REMOVED_EXAMPLES ? 0 : 1)

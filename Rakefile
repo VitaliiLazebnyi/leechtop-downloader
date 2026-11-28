@@ -14,7 +14,10 @@ ANALYZED = %w[lib exe script script/scorecard_check Rakefile].freeze
 # Flog score above which a single method counts as too complex and must be split up.
 FLOG_METHOD_THRESHOLD = 20
 # Methods debride cannot see a caller for, each with the caller it cannot see.
-DEBRIDE_ALLOWED = { exit_on_failure?: 'Thor calls it to choose the exit status of a failed command' }.freeze
+DEBRIDE_ALLOWED = {
+  exit_on_failure?: 'Thor calls it to choose the exit status of a failed command',
+  run: 'exe/leechtop calls it; Debride only reads the .rb files of a directory, not the executable'
+}.freeze
 
 # Helpers of the tasks below.
 module Tasks

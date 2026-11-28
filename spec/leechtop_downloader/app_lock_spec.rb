@@ -6,10 +6,46 @@
 require 'spec_helper'
 
 RSpec.describe(LeechtopDownloader::AppLock) do
-  let(:lock_path) { File.join(Dir.tmpdir, 'leechtop_downloader.lock') }
+  let(:lock_path) { |example| File.join(example.metadata.fetch(:state_home), 'leechtop_downloader', 'lock') }
+
+  describe '.path' do
+    it 'is a file in the state directory of the user (XDG_STATE_HOME), not in the shared temporary directory' do
+      expect(described_class.path).to(eq(lock_path))
+    end
+
+    it 'creates its directory for the user only', :aggregate_failures do
+      described_class.path
+      expect(File.stat(File.dirname(lock_path)).mode & 0o777).to(eq(0o700))
+      expect(File).not_to(exist(lock_path))
+    end
+
+    context 'when XDG_STATE_HOME is not set' do
+      before do
+        allow(ENV).to(receive(:fetch).with('XDG_STATE_HOME', '').and_return(''))
+        allow(Dir).to(receive(:home).and_return(File.join(Dir.pwd, 'home')))
+      end
+
+      it 'uses ~/.local/state' do
+        expect(described_class.path)
+          .to(eq(File.join(Dir.pwd, 'home', '.local', 'state', 'leechtop_downloader', 'lock')))
+      end
+    end
+
+    context 'when XDG_STATE_HOME is a relative path' do
+      before do
+        allow(ENV).to(receive(:fetch).with('XDG_STATE_HOME', '').and_return('relative/state'))
+        allow(Dir).to(receive(:home).and_return(File.join(Dir.pwd, 'home')))
+      end
+
+      it 'ignores it, as the XDG specification requires', :aggregate_failures do
+        expect(described_class.path).to(start_with(File.join(Dir.pwd, 'home', '.local', 'state')))
+        expect(Dir.children('.')).to(eq(['home']))
+      end
+    end
+  end
 
   describe '.hold' do
-    it 'runs the block while holding the lock file in the temporary directory' do
+    it 'runs the block while holding the lock file' do
       expect { |block| described_class.hold(&block) }
         .to(yield_control.once)
     end
@@ -20,10 +56,15 @@ RSpec.describe(LeechtopDownloader::AppLock) do
       end
     end
 
-    it 'opens the lock file with File.open, for writing' do
+    it 'opens the lock file with File.open, without truncating it or following a symbolic link' do
       allow(File).to(receive(:open).and_call_original)
       described_class.hold { nil }
-      expect(File).to(have_received(:open).with(lock_path, 'w'))
+      expect(File).to(have_received(:open).with(lock_path, File::RDWR | File::CREAT | File::NOFOLLOW, 0o600))
+    end
+
+    it 'creates the lock file readable and writable by the user only' do
+      described_class.hold { nil }
+      expect(File.stat(lock_path).mode & 0o777).to(eq(0o600))
     end
 
     it 'closes the lock file after the block' do
@@ -37,9 +78,30 @@ RSpec.describe(LeechtopDownloader::AppLock) do
       expect(File.open(lock_path, 'r') { |file| file.flock(File::LOCK_EX | File::LOCK_NB) }).to(eq(0))
     end
 
+    it 'never truncates an existing lock file (regression)' do
+      FileUtils.mkdir_p(File.dirname(lock_path))
+      File.write(lock_path, 'kept')
+      described_class.hold { nil }
+      expect(File.read(lock_path)).to(eq('kept'))
+    end
+
+    context 'when the lock file is a symbolic link (regression)' do
+      before do
+        File.write('target.txt', 'precious data')
+        FileUtils.mkdir_p(File.dirname(lock_path))
+        File.symlink(File.expand_path('target.txt'), lock_path)
+      end
+
+      it 'refuses to open it and leaves the target of the link untouched', :aggregate_failures do
+        expect { described_class.hold { raise(StandardError, 'must not run') } }
+          .to(raise_error(Errno::ELOOP))
+        expect(File.read('target.txt')).to(eq('precious data'))
+      end
+    end
+
     context 'when another instance holds the lock (LT-REQ-007)' do
-      # The other instance's lock file, opened once the temporary directory of the example is in place.
-      let(:other_instance) { File.open(lock_path, 'w') }
+      # The lock file of the other instance, opened once the state directory of the example is in place.
+      let(:other_instance) { File.open(described_class.path, File::RDWR | File::CREAT) }
 
       before { other_instance.flock(File::LOCK_EX) }
 

@@ -244,6 +244,50 @@ class RuboCop::Cop::YARD::MismatchName < ::RuboCop::Cop::Base
   def tag_prototype(argument); end
 end
 
+# Documents `Struct.new` and `Data.define` members with `@param` tags
+# rather than `@!attribute` directives.
+#
+# YARD reads both, but some tools read only `@param` there, e.g.
+# Solargraph, which types the generated members from them.
+#
+# @example
+#   # bad
+#   # @!attribute name [String]
+#   Person = Struct.new(:name)
+#
+#   # good
+#   # @param name [String]
+#   Person = Struct.new(:name)
+#
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:20
+class RuboCop::Cop::YARD::StructParamTag < ::RuboCop::Cop::Base
+  extend ::RuboCop::Cop::AutoCorrector
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:37
+  def on_casgn(node); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:30
+  def struct_or_data_definition?(param0 = T.unsafe(nil)); end
+
+  private
+
+  # The comment block that ends on the line right above the node
+  #
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:54
+  def preceding_comments(node); end
+end
+
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:24
+RuboCop::Cop::YARD::StructParamTag::ATTRIBUTE = T.let(T.unsafe(nil), Regexp)
+
+# `@!attribute name [Type] text`, which maps onto `@param` one to one
+#
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:26
+RuboCop::Cop::YARD::StructParamTag::CORRECTABLE_ATTRIBUTE = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:23
+RuboCop::Cop::YARD::StructParamTag::MSG = T.let(T.unsafe(nil), String)
+
 # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/tag_type_position.rb:6
 class RuboCop::Cop::YARD::TagTypePosition < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::YARD::Helper

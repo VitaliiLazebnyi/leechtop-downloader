@@ -7,6 +7,10 @@ require 'down'
 require 'fileutils'
 require 'sorbet-runtime'
 
+require_relative 'client/download_error'
+require_relative 'links'
+require_relative 'size_limit'
+
 module LeechtopDownloader
   # Downloads leechtop.com files, either from their page URL or from every leechtop.com link on another page.
   class Downloader < T::Struct
@@ -16,20 +20,10 @@ module LeechtopDownloader
     const :skip_existing, T::Boolean
     # @return [String] The download destination directory.
     const :destination, String
-
-    # The URLs an argument stands for: the non-empty lines of the file it names (read as UTF-8, whatever the
-    # locale), or the argument itself.
-    # @param arg [String] A URL, or the path of a text file with one URL per line.
-    # @return [Array<String>] The URLs.
-    sig { params(arg: String).returns(T::Array[String]) }
-    def self.urls_in(arg)
-      return [arg] unless File.file?(arg)
-
-      File.foreach(arg, chomp: true, encoding: Encoding::UTF_8).filter_map do |line|
-        link = line.strip
-        link unless link.empty?
-      end
-    end
+    # @return [Integer, nil] The largest size of a downloaded file in bytes; nil for no limit (BUG-LT-018).
+    const :max_size, T.nilable(Integer), default: SizeLimit::DEFAULT_BYTES
+    # @return [Integer] How many URLs (or files of links) could not be processed so far.
+    prop :failures, Integer, default: 0
 
     # The HTML of a file page and the (sanitized) name of the file it shows.
     # @param url [String] The URL of the file page.
@@ -40,18 +34,51 @@ module LeechtopDownloader
       [metadata.fetch(:html), Filename.sanitize(metadata.fetch(:filename))]
     end
 
+    # The line that reports a failed download. A connection that fails while the file is read (an error of
+    # Down, now that the file is streamed, BUG-LT-018) is worded like a download that cannot be opened. An
+    # error of this tool or of the file system speaks for itself; any other error is a defect, and is reported
+    # with its class so that it is not taken for a network problem.
+    # @param url [String] The URL of the file page.
+    # @param error [StandardError] The failure.
+    # @return [String] The line to print.
+    sig { params(url: String, error: StandardError).returns(String) }
+    def self.failure(url, error)
+      reason =
+        case error
+        when Down::Error then Client::DownloadError.describe(error)
+        when Error, SystemCallError then error
+        else "#{error.class}: #{error}"
+        end
+      "Error downloading #{url}: #{reason}"
+    end
+
+    # Processes every CLI argument, downloading into the destination directory (created when it is missing).
+    # @param args [Array<String>] The arguments: URLs, or text files with one URL per line.
+    # @raise [SystemCallError] when the destination directory cannot be created.
+    sig { params(args: T::Array[String]).void }
+    def process_all(args)
+      FileUtils.mkdir_p(destination)
+      PartialFile.remove_stale(destination)
+      args.each { |arg| process_argument(arg) }
+    end
+
     # Processes a single CLI argument: a URL, or a text file with one URL per line.
     # @param arg [String] The argument string.
     sig { params(arg: String).void }
     def process_argument(arg)
-      Downloader.urls_in(arg).each { |url| process(url) }
+      Links.urls_in(arg).each { |url| process(url) }
+    rescue SystemCallError => error
+      report_failure("Error reading #{arg}: #{error}")
     end
 
     # LT-REQ-002: downloads a leechtop.com file page, or every leechtop.com link found on any other page.
-    # Failures are printed; they never stop the downloads of the other URLs.
-    # @param url [String] The URL string.
-    sig { params(url: String).void }
-    def process(url)
+    # Failures are printed and counted; they never stop the downloads of the other URLs.
+    # @param input [String] The URL string.
+    sig { params(input: String).void }
+    def process(input)
+      url = Links.web_url(input)
+      return report_failure("Error: #{input} is neither an existing file nor an http(s) URL.") unless url
+
       url.match?(Client::LEECHTOP_URL) ? download(url) : download_links(url)
     end
 
@@ -63,8 +90,8 @@ module LeechtopDownloader
     def download_links(url)
       puts("Fetching links from: #{url}")
       download_all(Client.extract_page_links(url), url)
-    rescue Error => error
-      puts("Error fetching links from #{url}: #{error}")
+    rescue StandardError => error
+      report_failure("Error fetching links from #{url}: #{error}")
     end
 
     # Downloads the leechtop.com links found on a page.
@@ -78,47 +105,78 @@ module LeechtopDownloader
       links.each { |link| download(link) }
     end
 
-    # Downloads a single file page.
+    # Downloads a single file page. Whatever fails (the network, the page, the file system) is reported, so
+    # that the next URL is still processed.
     # @param url [String] The URL of the file page.
     sig { params(url: String).void }
     def download(url)
       puts("Downloading: #{url}\nBypassing countdown and extracting direct link...")
       html, filename = Downloader.page(url)
-      save(url, html, filename) unless skip?(filename)
-    rescue Error => error
-      puts("Error downloading #{url}: #{error}")
+      save(html, filename) unless skip?([filename])
+    rescue StandardError => error
+      report_failure(Downloader.failure(url, error))
     end
 
-    # Checks if a download should be skipped because the file already exists.
-    # @param filename [String] The name of the file, or an empty string when it is not known.
+    # Checks if a download should be skipped because the file already exists under one of its names.
+    # @param filenames [Array<String>] The names the file can have; an empty string for a name that is not
+    #   known.
     # @return [Boolean] true if the download should be skipped, false otherwise.
-    sig { params(filename: String).returns(T::Boolean) }
-    def skip?(filename)
-      return false unless skip_existing && !filename.empty? && File.exist?(File.join(destination, filename))
+    sig { params(filenames: T::Array[String]).returns(T::Boolean) }
+    def skip?(filenames)
+      existing = filenames.find { |filename| !filename.empty? && File.exist?(File.join(destination, filename)) }
+      return false unless skip_existing && existing
 
-      puts("File #{filename} already exists. Skipping.")
+      puts("File #{existing} already exists. Skipping.")
       true
     end
 
-    # Downloads the file of a page while holding its download lock.
-    # @param url [String] The URL of the file page.
-    # @param html [String] The HTML of the file page.
-    # @param filename [String] The name of the file shown on the page.
-    sig { params(url: String, html: String, filename: String).void }
-    def save(url, html, filename)
-      FileUtils.mkdir_p(destination)
-      DownloadLock.new(url:, filename:, directory: destination).hold { transfer(html, filename) }
-    end
-
-    # Downloads the file of a page into the destination directory.
+    # Downloads the file of a page into the destination directory, and closes the download. Once the download
+    # is opened, the name the server sends is known as well: a file that exists under the name it is saved as
+    # now (the page name can lack the extension), or under the server name earlier versions used, is not
+    # downloaded again.
     # @param html [String] The HTML of the file page.
     # @param filename [String] The name of the file shown on the page.
     sig { params(html: String, filename: String).void }
-    def transfer(html, filename)
+    def save(html, filename)
       puts("Starting download of file: #{filename.empty? ? 'unknown' : filename}...")
       io = Client.download_from_html(html)
-      bytes_written, saved_name = FileManager.save_stream(io, Filename.for_download(io, filename), destination)
+      begin
+        store(io, Filename.for_download(io, filename)) unless skip?(Filename.candidates(io, filename))
+      ensure
+        FileManager.discard(io)
+      end
+    end
+
+    # Saves an opened download and reports it.
+    # @param io [IO, StringIO, Tempfile, Down::ChunkedIO] The opened download.
+    # @param filename [String] The name to save the file as.
+    sig { params(io: T.any(IO, StringIO, Tempfile, Down::ChunkedIO), filename: String).void }
+    def store(io, filename)
+      bytes_written, saved_name = transfer(io, filename)
       puts("Successfully downloaded #{saved_name} (#{bytes_written} bytes)")
+    end
+
+    # Streams an opened download straight into the destination directory (BUG-LT-018). A file larger than the
+    # size limit is refused: before anything is read when the server announces its size, else as soon as more
+    # bytes than the limit were received.
+    # @param io [IO, StringIO, Tempfile, Down::ChunkedIO] The opened download.
+    # @param filename [String] The name to save the file as.
+    # @return [Array<Integer, String>] The number of bytes written and the name the file was saved as.
+    # @raise [SizeLimit::Exceeded] when the file is larger than the size limit.
+    # @raise [Down::Error] when the connection fails while the file is read.
+    sig { params(io: T.any(IO, StringIO, Tempfile, Down::ChunkedIO), filename: String).returns([Integer, String]) }
+    def transfer(io, filename)
+      limit = SizeLimit.new(bytes: max_size)
+      limit.check_announced(io)
+      FileManager.save_stream(io, filename, destination) { |size| limit.check_received(size) }
+    end
+
+    # Prints a failure and counts it.
+    # @param message [String] The message to print.
+    sig { params(message: String).void }
+    def report_failure(message)
+      self.failures += 1
+      puts(message)
     end
   end
 end

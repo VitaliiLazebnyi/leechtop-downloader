@@ -14,10 +14,15 @@
 - **LT-REQ-006 (Overwrite Protection):** The tool must not overwrite existing files. If a file exists, it must append a
   numeric suffix (e.g., `_1`, `_2`) to the filename and print a warning to the console.
 - **LT-REQ-007 (Single Instance Enforcement):** The tool must ensure that only one instance of the application can
-  execute downloads simultaneously.
+  execute downloads simultaneously (per user account: the lock belongs to the user, so that no other account can
+  block or redirect it).
 - **LT-REQ-008 (Environment-Agnostic QA):** The project must enforce code quality (100% test coverage, zero
   linting/type-checking errors) via a pre-commit Git hook that uses environment-agnostic commands (e.g.,
   `bundle exec`) instead of manager-specific prefixes (e.g., `mise`, `rbenv`).
+- **LT-REQ-009 (Download Size Limit):** The tool must not write more of a file than a configurable size limit
+  (20 GB by default, in metric units as LT-REQ-004 requires; the limit can be switched off). A file that is larger must
+  be refused from the size the server announces when there is one, and otherwise while it is received; nothing of it
+  may remain in the destination, and the remaining URLs must still be processed.
 
 ## Archived Specifications
 
