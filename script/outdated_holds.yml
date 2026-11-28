@@ -25,11 +25,12 @@ ruby:
     #   warning: parser/current is loading parser/ruby33, which recognizes 3.3.x-compliant syntax, but you are
     #   running 4.0.9.
     # Unparser already parses with Prism on Ruby 3.4+, but still loads parser/current to build its AST.
-    # Silencing the warning would be a suppression, so Mutant runs on the newest Ruby 3.3 instead (the oldest
-    # supported Ruby, which the RSpec matrix tests as well).
+    # Silencing the warning would be a suppression, so Mutant runs on the newest Ruby 3.3 instead: parser
+    # 3.3.14.0 warns on every Ruby other than 3.3.14, Ruby 3.3.13 included (the RSpec matrix still tests 3.3.13,
+    # the name of its required status check).
     blocked_by:
       - 'mutant 0.17.1: lib/mutant.rb'
       - 'unparser 0.9.0: lib/unparser.rb'
-    ruby: 3.3.13
+    ruby: 3.3.14
     workflow: .github/workflows/mutation.yml
 ...

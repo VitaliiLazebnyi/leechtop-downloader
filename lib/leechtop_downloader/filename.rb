@@ -40,8 +40,11 @@ module LeechtopDownloader
     sig { params(name: String).returns(String) }
     def self.sanitize(name)
       # The blanks around the name are those of Unicode (the no-break space, the ideographic space), not only
-      # the ASCII ones.
-      text = name.dup.force_encoding(Encoding::UTF_8).scrub('_').gsub(/\A[[:space:]]+|[[:space:]]+\z/, '')
+      # the ASCII ones. Each end is trimmed from the start of the (reversed) string: a pattern that looks for
+      # blanks before the end would take quadratic time on a long run of blanks.
+      leading_blanks = /\A[[:space:]]+/
+      text = name.dup.force_encoding(Encoding::UTF_8).scrub('_').reverse.sub(leading_blanks, '').reverse
+      text = text.sub(leading_blanks, '')
       shorten(text.gsub(UNSAFE_CHARACTERS, '_').sub(LEADING_DOTS, '_'))
     end
 
