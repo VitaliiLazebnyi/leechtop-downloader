@@ -6,4 +6,4 @@
 
 require 'leechtop_downloader'
 
-LeechtopDownloader::CLI.start(ARGV)
+LeechtopDownloader::CLI.run(ARGV)

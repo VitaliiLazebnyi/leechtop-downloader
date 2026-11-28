@@ -37,7 +37,6 @@ Gem::Specification.new do |spec|
   spec.require_paths = ['lib']
 
   # Runtime dependencies
-  spec.add_dependency('dotenv', '~> 3.2')
   spec.add_dependency('down', '~> 5.6')
   spec.add_dependency('faraday', '~> 2.15')
   spec.add_dependency('nokogiri', '~> 1.19')

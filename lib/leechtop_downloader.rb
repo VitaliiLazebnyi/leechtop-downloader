@@ -3,8 +3,10 @@
 
 # Copyright (c) 2026 Vitalii Lazebnyi
 
-require 'dotenv/load'
+require 'down'
 require 'sorbet-runtime'
+require 'stringio'
+require 'tempfile'
 
 # The main module for the LeechtopDownloader application.
 module LeechtopDownloader
@@ -15,8 +17,8 @@ end
 require_relative 'leechtop_downloader/app_lock'
 require_relative 'leechtop_downloader/cli'
 require_relative 'leechtop_downloader/client'
-require_relative 'leechtop_downloader/download_lock'
 require_relative 'leechtop_downloader/downloader'
 require_relative 'leechtop_downloader/file_manager'
 require_relative 'leechtop_downloader/filename'
+require_relative 'leechtop_downloader/size_limit'
 require_relative 'leechtop_downloader/version'

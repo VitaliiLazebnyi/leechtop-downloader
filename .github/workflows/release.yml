@@ -49,7 +49,8 @@ jobs:
           rubygems: latest
       - name: Check the Ruby version
         run: script/check_ruby.sh
-      - run: bundle install --jobs 4 --retry 3
+      # No `bundle install` here: building, signing and pushing the gem needs no gem of the bundle, and the job
+      # that holds the publishing permissions should run as little third-party code as possible.
       # Validate the tag format and require it to match the committed version.rb, the single source of truth;
       # a mistyped tag fails loudly.
       - env:
@@ -90,17 +91,19 @@ jobs:
             echo "::error::Built gem is not signed." >&2
             exit 1
           }
+      # Pinned to the v2.1.0 release SHA (credential-handling step; never track a mutable ref here).
+      - uses: rubygems/configure-rubygems-credentials@dc5a8d8553e6ee01fc26761a49e99e733d17954a  # v2.1.0
+      - env:
+          RUBYOPT: -w -W:deprecated -W:performance -r${{ github.workspace }}/script/upstream_warnings.rb
+        run: gem push "leechtop_downloader-${VERSION}.gem"
+      # Last, once the gem is on RubyGems: a failed push must not leave a GitHub release without a published gem
+      # (and a release that already exists would make a re-run of this job fail before it reaches the push).
       - env:
           GH_TOKEN: ${{ github.token }}
         name: Create the GitHub release
         run: >-
           gh release create "${GITHUB_REF_NAME}" "leechtop_downloader-${VERSION}.gem"
           --title "${GITHUB_REF_NAME}" --generate-notes
-      # Pinned to the v2.1.0 release SHA (credential-handling step; never track a mutable ref here).
-      - uses: rubygems/configure-rubygems-credentials@dc5a8d8553e6ee01fc26761a49e99e733d17954a  # v2.1.0
-      - env:
-          RUBYOPT: -w -W:deprecated -W:performance -r${{ github.workspace }}/script/upstream_warnings.rb
-        run: gem push "leechtop_downloader-${VERSION}.gem"
     timeout-minutes: 20
 
   # The release job runs after the warning gate of the verification; this gate checks its log as well.
@@ -164,6 +167,13 @@ jobs:
           bundler-cache: false
           ruby-version: .ruby-version
           rubygems: latest
+      # Only commits of main are released: a tag on any other branch fails here, before anything is built.
+      - name: Require the tagged commit to be on main
+        run: |
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "::error::The tagged commit ${GITHUB_SHA} is not on main." >&2
+            exit 1
+          fi
       - name: Check the Ruby version
         run: script/check_ruby.sh
       - run: bundle install --jobs 4 --retry 3

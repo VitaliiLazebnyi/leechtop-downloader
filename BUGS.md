@@ -24,3 +24,54 @@ None.
 - **BUG-LT-006 (Ruby Warnings from the Executable):** `exe/leechtop` assigned `Encoding.default_external` and
   `Encoding.default_internal` at runtime, which Ruby reports as a warning. The only input it affected, the text file of
   links, is now read as UTF-8 explicitly.
+- **BUG-LT-007 (Any Other Error Aborted the Batch):** Linked to LT-REQ-002; reopens BUG-LT-003, whose fix only
+  covered the errors of the network layer. Anything else stopped the run with a stack trace and skipped the remaining
+  URLs: a line of the links file that is not a URL (a comment, a URL with a space, a mistyped file name), a links file
+  with a byte order mark or in a legacy encoding, a file name longer than the file system allows, a destination that
+  is a file or cannot be written to. Arguments and lines are now validated (comment lines are ignored, a byte order
+  mark is dropped, invalid bytes are replaced), names are shortened, and every error of a URL is reported before the
+  next URL is processed.
+- **BUG-LT-008 (Truncated File Taken for a Complete One):** Linked to LT-REQ-003. The file was created under its final
+  name before its data was copied; an interrupted or failed copy (Ctrl-C, a full disk) left a truncated file that the
+  next run skipped as "already exists". The data is now written to `<name>.leechtop-part`, which is renamed once it
+  is complete and removed otherwise.
+- **BUG-LT-009 (Stale Lock File Blocked a File Forever):** Linked to LT-REQ-007. The per-file `<name>.lock` marker
+  survived a killed run, and every later run then skipped the file as "currently being downloaded by another
+  process". The marker was redundant with the application lock, which the operating system releases whenever the
+  process ends, and was removed.
+- **BUG-LT-010 (Two Names for One File):** Linked to LT-REQ-006. Existing files were looked up by the name shown on
+  the page, but the file was saved under the name the server sent; when the two differed, every run downloaded the
+  file again (`_1`, `_2`, ...). The file is now saved under the name shown on the page; the name the server sent is
+  only used when the page shows none.
+- **BUG-LT-011 (`.env` of the Current Directory Was Loaded):** The executable loaded the `.env` file of whatever
+  directory it was started in, although the tool reads no environment variable of its own: a proxy or certificate
+  setting in an unrelated project silently redirected the requests. The `dotenv` dependency was removed.
+- **BUG-LT-012 (Application Lock Followed Symbolic Links and Truncated Its Target):** Linked to LT-REQ-007. The lock
+  was a fixed name in the shared temporary directory, opened for writing: a symbolic link planted under that name was
+  followed and its target truncated, and on a shared temporary directory a second user could not run the tool. The
+  lock is now `leechtop_downloader/lock` in the state directory of the user (`$XDG_STATE_HOME`, by default
+  `~/.local/state`), is never truncated and is never opened through a symbolic link.
+- **BUG-LT-013 (Failures Exited With Status 0):** Linked to LT-REQ-001. A run in which downloads failed ended with
+  exit status 0. `leechtop` now exits with status 1 when at least one URL failed.
+- **BUG-LT-014 (Redirects Were Not Followed):** Linked to LT-REQ-002. A page that answered with a redirect (for
+  example from `http://` to `https://`) failed with `HTTP 301`. Page requests now follow up to five redirects.
+- **BUG-LT-015 (Unsafe File Names):** Linked to LT-REQ-003; extends BUG-LT-002. A file name from the network could
+  contain control characters (terminal escape sequences, newlines), start with a dot (a hidden file such as
+  `.profile` in the destination), be `.` (taken for an existing file) or be longer than the file system allows.
+  Control characters and invalid bytes are replaced with `_`, leading dots with one `_`, and names are shortened to
+  240 bytes, keeping the extension.
+- **BUG-LT-016 (Links Missed or Downloaded Twice):** Linked to LT-REQ-002. Links were only recognized when written as
+  an absolute, lower-case `http(s)://leechtop.com/` URL, and a link that a page repeats was processed once per
+  occurrence. Links are now resolved against the URL of the page, compared without regard to letter case, and
+  processed once.
+- **BUG-LT-017 (Temporary Files Not Released):** Linked to LT-REQ-003. The temporary file of a download stayed open
+  and on disk until the garbage collector or the end of the run removed it. It is now closed and deleted as soon as
+  the file is saved, or the download fails.
+- **BUG-LT-018 (Download Buffered in the Temporary Directory, Without a Size Limit):** Linked to LT-REQ-003 and
+  LT-REQ-009; completes BUG-LT-017. A file was first downloaded into the system's temporary directory and then copied
+  to the destination, so a run needed free space for the file in both places, and nothing limited the size a server
+  may send: a broken or hostile direct link could fill the disk. A file is now streamed straight into
+  `<name>.leechtop-part` in the destination, in chunks, without a temporary file, and a file larger than the size
+  limit (`--max-size`, 20 GB by default, `0` for none) is refused: from the size the server announces before anything
+  is read, else as soon as more bytes than the limit were received. The partial file is removed and the next URL is
+  processed.
