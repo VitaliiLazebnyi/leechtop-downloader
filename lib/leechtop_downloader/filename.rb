@@ -15,37 +15,61 @@ module LeechtopDownloader
     # Path separators cannot be part of a file name: a name containing them would write outside the
     # destination directory. Control characters (NUL, newlines, the escape character of terminal sequences)
     # would make the file system call raise, or garble the terminal when the name is printed.
-    UNSAFE_CHARACTERS = %r{[/\\[:cntrl:]]}
+    # Format characters (zero-width spaces, the right-to-left override) would make the name invisible, or show it
+    # as another one.
+    UNSAFE_CHARACTERS = %r{[/\\[:cntrl:]\p{Cf}]}
     # Leading dots would make the file a hidden one (+.profile+), or name the directory itself (+.+, +..+).
     LEADING_DOTS = /\A\.+/
     # Longest name, in bytes. File systems allow 255 bytes; the rest is left for the suffix of the partial
-    # file and for the counter of LT-REQ-006.
-    MAX_BYTES = 240
+    # file (23 bytes, see FileManager) and for the counter of LT-REQ-006.
+    MAX_BYTES = 224
     # Longest extension, in bytes, that is kept when a name is shortened.
     MAX_EXTENSION_BYTES = 16
-    private_constant :UNSAFE_CHARACTERS, :LEADING_DOTS, :MAX_BYTES, :MAX_EXTENSION_BYTES
+    # What counts as the extension of a file name: a last segment of one to four letters and digits, at least
+    # one of them a letter (+.zip+, +.7z+, +.epub+). The end of a title like +Vol. 1+, +ch.12+ or +Dr.Stone+ is
+    # not one.
+    EXTENSION = /\.(?=\d*[[:alpha:]])[[:alnum:]]{1,4}\z/
+    private_constant :UNSAFE_CHARACTERS, :LEADING_DOTS, :MAX_BYTES, :MAX_EXTENSION_BYTES, :EXTENSION
 
-    # Makes a single, visible file name of at most 240 bytes out of a name suggested by the remote server:
-    # surrounding whitespace is removed, invalid bytes, path separators and control characters are replaced
-    # with an underscore, leading dots are replaced with one underscore, and a name that is too long is
-    # shortened, keeping its extension.
+    # Makes a single, visible file name of at most 224 bytes out of a name suggested by the remote server:
+    # surrounding blanks are removed, invalid bytes (the name is read as UTF-8, whatever encoding it is tagged
+    # with), path separators, control and format characters are replaced with an underscore, leading dots are
+    # replaced with one underscore, and a name that is too long is shortened, keeping its extension.
     # @param name [String] The file name suggested by the remote server.
     # @return [String] The safe name; empty when +name+ is empty or blank.
     sig { params(name: String).returns(String) }
     def self.sanitize(name)
-      shorten(name.scrub('_').strip.gsub(UNSAFE_CHARACTERS, '_').sub(LEADING_DOTS, '_'))
+      # The blanks around the name are those of Unicode (the no-break space, the ideographic space), not only
+      # the ASCII ones.
+      text = name.dup.force_encoding(Encoding::UTF_8).scrub('_').gsub(/\A[[:space:]]+|[[:space:]]+\z/, '')
+      shorten(text.gsub(UNSAFE_CHARACTERS, '_').sub(LEADING_DOTS, '_'))
     end
 
-    # The name to save a download as: the name shown on the page (the one existing files are looked up by), else
-    # the name the server sent, else a name made from the current UTC time (LT-REQ-005).
+    # The name to save a download as (see candidates).
     # @param io [IO, StringIO, Tempfile, Down::ChunkedIO] The downloaded stream.
     # @param page_filename [String] The name of the file shown on the page.
     # @return [String] The (sanitized) file name.
     sig { params(io: T.any(IO, StringIO, Tempfile, Down::ChunkedIO), page_filename: String).returns(String) }
     def self.for_download(io, page_filename)
+      candidates(io, page_filename).fetch(0)
+    end
+
+    # The names a download can be found under in the destination. The first one is the name to save it as: the
+    # name shown on the page, with the extension of the name the server sent when the page shows none; else the
+    # name the server sent; else a name made from the current UTC time (LT-REQ-005). The name the server sent
+    # follows, when it is another one: earlier versions saved the file under it.
+    # @param io [IO, StringIO, Tempfile, Down::ChunkedIO] The downloaded stream.
+    # @param page_filename [String] The name of the file shown on the page.
+    # @return [Array<String>] The (sanitized) file names, at least one.
+    sig do
+      params(io: T.any(IO, StringIO, Tempfile, Down::ChunkedIO), page_filename: String).returns(T::Array[String])
+    end
+    def self.candidates(io, page_filename)
+      server_name = sanitize(server_filename(io))
+      names = [with_extension(sanitize(page_filename), server_name), server_name].uniq
+      names.delete('')
       # Seconds since the Unix epoch, which counts from 1970-01-01 00:00 UTC whatever the local time zone.
-      names = [page_filename, server_filename(io)].map { |name| sanitize(name) }
-      names.find { |name| !name.empty? } || "leechtop_#{Time.now.strftime('%s')}.bin"
+      names.empty? ? ["leechtop_#{Time.now.strftime('%s')}.bin"] : names
     end
 
     # Fixes mojibake (UTF-8 bytes that were decoded as ISO-8859-1) back to valid UTF-8.
@@ -85,6 +109,15 @@ module LeechtopDownloader
       "#{stem}#{extension}"
     end
 
-    private_class_method :server_filename, :shorten
+    # Gives a name without an extension the extension of another name.
+    # @param name [String] The (sanitized) name; it is returned as it is when it is empty or has an extension.
+    # @param other [String] The (sanitized) name to take the extension from, if it has one.
+    # @return [String] The name, at most MAX_BYTES bytes long.
+    sig { params(name: String, other: String).returns(String) }
+    def self.with_extension(name, other)
+      name.empty? || name.match?(EXTENSION) ? name : shorten("#{name}#{other[EXTENSION]}")
+    end
+
+    private_class_method :server_filename, :shorten, :with_extension
   end
 end

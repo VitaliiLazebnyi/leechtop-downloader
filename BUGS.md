@@ -33,8 +33,9 @@ None.
   next URL is processed.
 - **BUG-LT-008 (Truncated File Taken for a Complete One):** Linked to LT-REQ-003. The file was created under its final
   name before its data was copied; an interrupted or failed copy (Ctrl-C, a full disk) left a truncated file that the
-  next run skipped as "already exists". The data is now written to `<name>.leechtop-part`, which is renamed once it
-  is complete and removed otherwise.
+  next run skipped as "already exists". The data is now written to a partial file
+  (`<name>.<random>.leechtop-part`), which gets the final name once it is complete and is removed otherwise; one
+  that a killed run left behind is removed by a later run once it is a day old.
 - **BUG-LT-009 (Stale Lock File Blocked a File Forever):** Linked to LT-REQ-007. The per-file `<name>.lock` marker
   survived a killed run, and every later run then skipped the file as "currently being downloaded by another
   process". The marker was redundant with the application lock, which the operating system releases whenever the
@@ -58,8 +59,9 @@ None.
 - **BUG-LT-015 (Unsafe File Names):** Linked to LT-REQ-003; extends BUG-LT-002. A file name from the network could
   contain control characters (terminal escape sequences, newlines), start with a dot (a hidden file such as
   `.profile` in the destination), be `.` (taken for an existing file) or be longer than the file system allows.
-  Control characters and invalid bytes are replaced with `_`, leading dots with one `_`, and names are shortened to
-  240 bytes, keeping the extension.
+  Control characters, format characters (zero-width spaces, the right-to-left override) and bytes that are not
+  UTF-8 are replaced with `_`, leading dots with one `_`, Unicode blanks around the name are removed, and names are
+  shortened to 224 bytes, keeping the extension.
 - **BUG-LT-016 (Links Missed or Downloaded Twice):** Linked to LT-REQ-002. Links were only recognized when written as
   an absolute, lower-case `http(s)://leechtop.com/` URL, and a link that a page repeats was processed once per
   occurrence. Links are now resolved against the URL of the page, compared without regard to letter case, and
@@ -71,7 +73,24 @@ None.
   LT-REQ-009; completes BUG-LT-017. A file was first downloaded into the system's temporary directory and then copied
   to the destination, so a run needed free space for the file in both places, and nothing limited the size a server
   may send: a broken or hostile direct link could fill the disk. A file is now streamed straight into
-  `<name>.leechtop-part` in the destination, in chunks, without a temporary file, and a file larger than the size
+  its partial file in the destination, in chunks, without a temporary file, and a file larger than the size
   limit (`--max-size`, 20 GB by default, `0` for none) is refused: from the size the server announces before anything
   is read, else as soon as more bytes than the limit were received. The partial file is removed and the next URL is
   processed.
+- **BUG-LT-019 (Shared Partial File Was Reused, Followed and Replaced):** Linked to LT-REQ-003 and LT-REQ-006; found
+  in review before BUG-LT-008 was released. The partial file had the fixed name `<name>.leechtop-part` and was opened
+  for writing whatever was there: two runs into one destination that the application lock does not cover (two
+  accounts, two machines on a network share) wrote into the same file and one of them published the mixture as a
+  complete download; a symbolic link under that name was written through; a finished download with that name was
+  destroyed; and the rename to the final name replaced a file that appeared after the name was chosen. Every download
+  now has a partial file of its own (`<name>.<8 random hexadecimal digits>.leechtop-part`) that is created
+  exclusively, which also refuses a symbolic link, and only the file a download created is removed afterwards. The
+  final name is given with a hard link, which fails instead of replacing a file (the next free name is then taken; a
+  file system without hard links falls back to a rename). No file is saved under a name that ends in
+  `.leechtop-part`.
+- **BUG-LT-020 (Download Cut Short by the Server Saved as Complete):** Linked to LT-REQ-003; extends BUG-LT-008.
+  Net::HTTP reports a connection that the server or a proxy closes before `Content-Length` bytes were sent as the
+  regular end of the body, so the truncated file got its final name, the run ended with status 0 and later runs
+  skipped the file. The bytes received are now compared with the announced size: a download that differs fails that
+  URL and its partial file is removed. A response without an announced size (chunked or compressed) cannot be
+  checked this way; a chunked body that is cut short is an error of the connection already.

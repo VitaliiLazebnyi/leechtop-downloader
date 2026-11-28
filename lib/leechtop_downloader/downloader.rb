@@ -6,9 +6,9 @@
 require 'down'
 require 'fileutils'
 require 'sorbet-runtime'
-require 'uri'
 
 require_relative 'client/download_error'
+require_relative 'links'
 require_relative 'size_limit'
 
 module LeechtopDownloader
@@ -25,40 +25,6 @@ module LeechtopDownloader
     # @return [Integer] How many URLs (or files of links) could not be processed so far.
     prop :failures, Integer, default: 0
 
-    # The byte order mark some editors (Windows Notepad) put at the start of a UTF-8 file.
-    BYTE_ORDER_MARK = "\uFEFF"
-    # Starts a comment line in a file of links.
-    COMMENT = '#'
-    private_constant :BYTE_ORDER_MARK, :COMMENT
-
-    # The URLs an argument stands for: the lines of the file it names (read as UTF-8, whatever the locale),
-    # or the argument itself. Empty lines and comment lines (starting with +#+) are left out, a byte order
-    # mark is dropped, and bytes that are not UTF-8 are replaced, so that such a line is reported as an invalid
-    # URL instead of stopping the run.
-    # @param arg [String] A URL, or the path of a text file with one URL per line.
-    # @return [Array<String>] The URLs.
-    sig { params(arg: String).returns(T::Array[String]) }
-    def self.urls_in(arg)
-      return [arg] unless File.file?(arg)
-
-      File.foreach(arg, chomp: true, encoding: Encoding::UTF_8).filter_map do |line|
-        link = line.scrub.delete_prefix(BYTE_ORDER_MARK).strip
-        link unless link.empty? || link.start_with?(COMMENT)
-      end
-    end
-
-    # The URL this tool requests for a string: the string itself when it is a valid http or https URL with a
-    # host, with its scheme and host in lower case.
-    # @param input [String] The string.
-    # @return [String, nil] The normalized URL, or nil when the string is not an http(s) URL.
-    sig { params(input: String).returns(T.nilable(String)) }
-    def self.web_url(input)
-      uri = URI.parse(input).normalize
-      uri.to_str if uri.is_a?(URI::HTTP) && !uri.host.to_s.empty?
-    rescue URI::Error
-      nil
-    end
-
     # The HTML of a file page and the (sanitized) name of the file it shows.
     # @param url [String] The URL of the file page.
     # @return [Array(String, String)] The HTML and the file name.
@@ -69,13 +35,20 @@ module LeechtopDownloader
     end
 
     # The line that reports a failed download. A connection that fails while the file is read (an error of
-    # Down, now that the file is streamed, BUG-LT-018) is worded like a download that cannot be opened.
+    # Down, now that the file is streamed, BUG-LT-018) is worded like a download that cannot be opened. An
+    # error of this tool or of the file system speaks for itself; any other error is a defect, and is reported
+    # with its class so that it is not taken for a network problem.
     # @param url [String] The URL of the file page.
     # @param error [StandardError] The failure.
     # @return [String] The line to print.
     sig { params(url: String, error: StandardError).returns(String) }
     def self.failure(url, error)
-      reason = error.is_a?(Down::Error) ? Client::DownloadError.describe(error) : error
+      reason =
+        case error
+        when Down::Error then Client::DownloadError.describe(error)
+        when Error, SystemCallError then error
+        else "#{error.class}: #{error}"
+        end
       "Error downloading #{url}: #{reason}"
     end
 
@@ -85,6 +58,7 @@ module LeechtopDownloader
     sig { params(args: T::Array[String]).void }
     def process_all(args)
       FileUtils.mkdir_p(destination)
+      PartialFile.remove_stale(destination)
       args.each { |arg| process_argument(arg) }
     end
 
@@ -92,7 +66,7 @@ module LeechtopDownloader
     # @param arg [String] The argument string.
     sig { params(arg: String).void }
     def process_argument(arg)
-      Downloader.urls_in(arg).each { |url| process(url) }
+      Links.urls_in(arg).each { |url| process(url) }
     rescue SystemCallError => error
       report_failure("Error reading #{arg}: #{error}")
     end
@@ -102,7 +76,7 @@ module LeechtopDownloader
     # @param input [String] The URL string.
     sig { params(input: String).void }
     def process(input)
-      url = Downloader.web_url(input)
+      url = Links.web_url(input)
       return report_failure("Error: #{input} is neither an existing file nor an http(s) URL.") unless url
 
       url.match?(Client::LEECHTOP_URL) ? download(url) : download_links(url)
@@ -138,23 +112,28 @@ module LeechtopDownloader
     def download(url)
       puts("Downloading: #{url}\nBypassing countdown and extracting direct link...")
       html, filename = Downloader.page(url)
-      save(html, filename) unless skip?(filename)
+      save(html, filename) unless skip?([filename])
     rescue StandardError => error
       report_failure(Downloader.failure(url, error))
     end
 
-    # Checks if a download should be skipped because the file already exists.
-    # @param filename [String] The name of the file, or an empty string when it is not known.
+    # Checks if a download should be skipped because the file already exists under one of its names.
+    # @param filenames [Array<String>] The names the file can have; an empty string for a name that is not
+    #   known.
     # @return [Boolean] true if the download should be skipped, false otherwise.
-    sig { params(filename: String).returns(T::Boolean) }
-    def skip?(filename)
-      return false unless skip_existing && !filename.empty? && File.exist?(File.join(destination, filename))
+    sig { params(filenames: T::Array[String]).returns(T::Boolean) }
+    def skip?(filenames)
+      existing = filenames.find { |filename| !filename.empty? && File.exist?(File.join(destination, filename)) }
+      return false unless skip_existing && existing
 
-      puts("File #{filename} already exists. Skipping.")
+      puts("File #{existing} already exists. Skipping.")
       true
     end
 
-    # Downloads the file of a page into the destination directory, and closes the download.
+    # Downloads the file of a page into the destination directory, and closes the download. Once the download
+    # is opened, the name the server sends is known as well: a file that exists under the name it is saved as
+    # now (the page name can lack the extension), or under the server name earlier versions used, is not
+    # downloaded again.
     # @param html [String] The HTML of the file page.
     # @param filename [String] The name of the file shown on the page.
     sig { params(html: String, filename: String).void }
@@ -162,11 +141,19 @@ module LeechtopDownloader
       puts("Starting download of file: #{filename.empty? ? 'unknown' : filename}...")
       io = Client.download_from_html(html)
       begin
-        bytes_written, saved_name = transfer(io, Filename.for_download(io, filename))
-        puts("Successfully downloaded #{saved_name} (#{bytes_written} bytes)")
+        store(io, Filename.for_download(io, filename)) unless skip?(Filename.candidates(io, filename))
       ensure
         FileManager.discard(io)
       end
+    end
+
+    # Saves an opened download and reports it.
+    # @param io [IO, StringIO, Tempfile, Down::ChunkedIO] The opened download.
+    # @param filename [String] The name to save the file as.
+    sig { params(io: T.any(IO, StringIO, Tempfile, Down::ChunkedIO), filename: String).void }
+    def store(io, filename)
+      bytes_written, saved_name = transfer(io, filename)
+      puts("Successfully downloaded #{saved_name} (#{bytes_written} bytes)")
     end
 
     # Streams an opened download straight into the destination directory (BUG-LT-018). A file larger than the

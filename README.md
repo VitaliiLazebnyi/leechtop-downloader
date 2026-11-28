@@ -83,16 +83,21 @@ Since `leechtop.com` does not allow parallel downloads, the tool enforces a stri
 If you attempt to run multiple instances of the downloader concurrently in different terminal tabs, any secondary
 instances will automatically detect the active process, print an error message, and safely exit to prevent conflicts.
 The lock is the file `leechtop_downloader/lock` in your state directory (`$XDG_STATE_HOME`, by default
-`~/.local/state`); the operating system releases it when the process ends, however it ends.
+`~/.local/state`); the operating system releases it when the process ends, however it ends. An account whose home
+directory is missing or read-only (some containers and service accounts) cannot create the lock there and ends with
+an error: set `XDG_STATE_HOME` to an absolute path of a directory it can write to.
 
 ### Options
 
 **`--skip-existing`** (Default: `true`)
-By default, the tool skips downloading files that already exist in the destination directory, under the name shown
-on the file page (the name files are saved as). A download is written to `<name>.leechtop-part` and renamed once it
-is complete, so a file that exists is always a complete one. To download existing files
-again, pass `--no-skip-existing`; existing files are never overwritten, the new download is saved with a numeric
-suffix (`file_1.zip`, `file_2.zip`, ...):
+By default, the tool skips downloading files that already exist in the destination directory: under the name shown
+on the file page (the name files are saved as, with the extension of the name the server sends when the page shows
+none), or under the name the server sends, which earlier versions saved files as. A download is written to a partial
+file (`<name>.<random>.leechtop-part`) that gets the final name once it is complete, so a file that exists is always
+a complete one: a download that is interrupted, or that ends before the server sent as many bytes as it announced,
+leaves nothing behind. A partial file that a killed run left behind is removed by a later run once it is a day old.
+To download existing files again, pass `--no-skip-existing`; existing files are never overwritten, the new download
+is saved with a numeric suffix (`file_1.zip`, `file_2.zip`, ...):
 
 ```bash
 leechtop download "https://leechtop.com/example1" --no-skip-existing
@@ -119,9 +124,11 @@ leechtop download "https://leechtop.com/example1" --max-size=500   # nothing lar
 leechtop download "https://leechtop.com/example1" --max-size=0     # no limit
 ```
 
-A file is streamed straight into `<name>.leechtop-part` in the destination directory: it is never held in memory and
-never stored in the temporary directory first, so a download only needs free space in the destination.
+A file is streamed straight into its partial file in the destination directory: it is never held in memory and
+never stored in the temporary directory first, so a download only needs free space in the destination. The partial
+file is always a new file with a random name: a download never writes to a file that exists, and never through a
+symbolic link.
 
 File names come from the network and are always saved inside the destination directory, as visible files: path
-separators and control characters in a name are replaced with `_`, leading dots with one `_`, and a name longer than
-240 bytes is shortened, keeping its extension.
+separators, control characters and invisible format characters in a name are replaced with `_`, leading dots with one
+`_`, and a name longer than 224 bytes is shortened, keeping its extension.

@@ -88,7 +88,7 @@ RSpec.describe(LeechtopDownloader::Downloader) do
       it 'streams the opened download into the partial file of the destination', :aggregate_failures do
         expect { downloader.process(url) }
           .to(output(/Successfully downloaded MyFile.zip \(50000 bytes\)/).to_stdout)
-        expect(copies).to(eq([[Down::ChunkedIO, 'downloads/MyFile.zip.leechtop-part']]))
+        expect(copies).to(match([[Down::ChunkedIO, %r{\Adownloads/MyFile\.zip\.\h{8}\.leechtop-part\z}]]))
       end
 
       it 'saves every byte and leaves nothing but the file in the destination', :aggregate_failures do
@@ -199,10 +199,16 @@ RSpec.describe(LeechtopDownloader::Downloader) do
     context 'without a size limit (BUG-LT-018)' do
       subject(:downloader) { described_class.new(skip_existing: true, destination: 'downloads', max_size: nil) }
 
-      it 'downloads a file of any announced size' do
+      it 'accepts a file of any announced size: the file is read, and found incomplete here' do
         stub_download(url, 'data', filename: 'MyFile.zip', headers: { content_length: (10**15).to_s })
         expect { downloader.process(url) }
-          .to(output(/Successfully downloaded MyFile.zip \(4 bytes\)/).to_stdout)
+          .to(output(/The download is incomplete: received 4 of 1000000000000000 bytes\./).to_stdout)
+      end
+
+      it 'downloads a file of any size' do
+        stub_download(url, 'x' * 30_000, filename: 'MyFile.zip', headers: { content_length: '30000' })
+        expect { downloader.process(url) }
+          .to(output(/Successfully downloaded MyFile.zip \(30000 bytes\)/).to_stdout)
       end
     end
 
@@ -217,10 +223,25 @@ RSpec.describe(LeechtopDownloader::Downloader) do
           .to(output(/a file of 20000000001 bytes, more than the size limit of 20000000000 bytes/).to_stdout)
       end
 
-      it 'downloads a file the server announces as exactly 20 GB' do
+      it 'accepts a file the server announces as exactly 20 GB: the file is read, and found incomplete here' do
         stub_download(url, 'data', filename: 'MyFile.zip', headers: { content_length: '20000000000' })
         expect { downloader.process(url) }
-          .to(output(/Successfully downloaded MyFile.zip/).to_stdout)
+          .to(output(/The download is incomplete: received 4 of 20000000000 bytes\./).to_stdout)
+      end
+    end
+
+    context 'when the server closes the connection before it sent the whole file (regression)' do
+      before do
+        stub_page(url, file_page(filename: 'MyFile.zip'))
+        stub_direct_link(direct_link)
+        allow(Down).to(receive(:open).and_return(opened_download(chunks: ['x' * 20_000], size: 50_000)))
+      end
+
+      it 'fails that URL instead of saving a truncated file, leaving nothing behind', :aggregate_failures do
+        expect { downloader.process(url) }
+          .to(output(/^Error downloading #{url}: The download is incomplete: received 20000 of 50000 bytes\.\n\z/)
+          .to_stdout)
+        expect([Dir.children('downloads'), downloader.failures]).to(eq([[], 1]))
       end
     end
 
@@ -334,6 +355,71 @@ RSpec.describe(LeechtopDownloader::Downloader) do
       end
     end
 
+    context 'when an earlier version saved the file under the name the server sent (regression)' do
+      let(:opened) { [] }
+
+      before do
+        stub_download(
+          url,
+          'file data',
+          filename: 'Page name.zip',
+          direct_link: direct_link,
+          headers: { content_disposition: 'attachment; filename="Server name.zip"' }
+        )
+        FileUtils.mkdir_p('downloads')
+        File.write('downloads/Server name.zip', 'old data')
+        allow(LeechtopDownloader::Client).to(receive(:download_from_html).and_wrap_original) do |download, html|
+          opened.push(download.call(html)).last
+        end
+      end
+
+      it 'skips the file instead of downloading it again under the page name', :aggregate_failures do
+        expect { downloader.process(url) }
+          .to(output(/^Starting download of file: Page name.zip...\nFile Server name.zip already exists. Skipping.\n\z/)
+          .to_stdout)
+        expect(Dir.children('downloads')).to(eq(['Server name.zip']))
+      end
+
+      it 'closes the download it opened to learn that name, and counts no failure', :aggregate_failures do
+        expect { downloader.process(url) }
+          .to(output.to_stdout)
+        expect([opened.map(&:closed?), downloader.failures]).to(eq([[true], 0]))
+      end
+    end
+
+    context 'when an earlier version saved the file under the name the server sent and skip_existing is false' do
+      let(:skip_existing) { false }
+
+      before do
+        disposition = { content_disposition: 'attachment; filename="Server name.zip"' }
+        stub_download(url, 'file data', filename: 'Page name.zip', direct_link: direct_link, headers: disposition)
+        FileUtils.mkdir_p('downloads')
+        File.write('downloads/Server name.zip', 'old data')
+      end
+
+      it 'downloads the file under the page name', :aggregate_failures do
+        expect { downloader.process(url) }
+          .to(output(/Successfully downloaded Page name.zip/).to_stdout)
+        expect(Dir.children('downloads')).to(contain_exactly('Page name.zip', 'Server name.zip'))
+      end
+    end
+
+    context 'when the page shows the file name without its extension (regression)' do
+      before { stub_download(url, 'file data', filename: 'Manga v01', direct_link: direct_link) }
+
+      it 'saves the file with the extension of the name the server sent' do
+        expect { downloader.process(url) }
+          .to(output(/Successfully downloaded Manga v01.zip \(9 bytes\)/).to_stdout)
+      end
+
+      it 'skips the file on the next run instead of downloading it again', :aggregate_failures do
+        expect { 2.times { downloader.process(url) } }
+          .to(output(/Successfully downloaded Manga v01.zip.*^File Manga v01.zip already exists. Skipping.\n\z/m)
+          .to_stdout)
+        expect(Dir.children('downloads')).to(eq(['Manga v01.zip']))
+      end
+    end
+
     context 'when the page shows no file name but the server names the file' do
       before do
         stub_download(
@@ -378,13 +464,13 @@ RSpec.describe(LeechtopDownloader::Downloader) do
       it 'does not take the destination directory for an existing file when the page title is a dot' do
         stub_download(url, 'data', filename: '.', direct_link: direct_link)
         expect { downloader.process(url) }
-          .to(output(/Successfully downloaded _ \(4 bytes\)/).to_stdout)
+          .to(output(/Successfully downloaded _\.zip \(4 bytes\)/).to_stdout)
       end
 
       it 'saves a file whose name is longer than the file system allows under a shortened name', :aggregate_failures do
         stub_download(url, 'data', filename: "#{'ポ' * 100}.zip", direct_link: direct_link)
         expect { downloader.process(url) }
-          .to(output(/Successfully downloaded #{'ポ' * 78}.zip/).to_stdout)
+          .to(output(/Successfully downloaded #{'ポ' * 73}.zip/).to_stdout)
         expect(downloader.failures).to(eq(0))
       end
     end
@@ -521,6 +607,51 @@ RSpec.describe(LeechtopDownloader::Downloader) do
     end
   end
 
+  describe '#process_all' do
+    before do
+      stub_page(url, '', status: 404)
+      FileUtils.mkdir_p('downloads')
+      [['old.zip.0badcafe.leechtop-part', 900_000], ['new.zip.0badcafe.leechtop-part', 60]].each do |name, age|
+        File.write(File.join('downloads', name), 'partial data')
+        File.utime(Time.now - age, Time.now - age, File.join('downloads', name))
+      end
+    end
+
+    it 'removes the partial files a killed run left behind, but not a recent one (regression)', :aggregate_failures do
+      expect { downloader.process_all([url]) }
+        .to(output(/HTTP 404/).to_stdout)
+      expect(Dir.children('downloads')).to(eq(['new.zip.0badcafe.leechtop-part']))
+    end
+
+    it 'creates the destination before it looks for them' do
+      FileUtils.rm_rf('downloads')
+      downloader.process_all([])
+      expect(Dir.children('downloads')).to(be_empty)
+    end
+  end
+
+  describe '.failure' do
+    it 'reports an error of this tool with its message' do
+      error = LeechtopDownloader::Client::ExtractionError.new('no download button')
+      expect(described_class.failure(url, error)).to(eq("Error downloading #{url}: no download button"))
+    end
+
+    it 'reports an error of the file system with its message' do
+      expect(described_class.failure(url, Errno::ENOSPC.new))
+        .to(eq("Error downloading #{url}: No space left on device"))
+    end
+
+    it 'words a failure of the connection like a download that cannot be opened' do
+      expect(described_class.failure(url, Down::TimeoutError.new('timed out')))
+        .to(eq("Error downloading #{url}: Network or extraction failure: timed out"))
+    end
+
+    it 'reports any other error with its class: it is a defect, not a network problem (regression)' do
+      expect(described_class.failure(url, NoMethodError.new("undefined method 'x' for nil")))
+        .to(eq("Error downloading #{url}: NoMethodError: undefined method 'x' for nil"))
+    end
+  end
+
   describe '#process_argument' do
     before { %w[a b].each { |name| stub_page("https://leechtop.com/#{name}", '', status: 404) } }
 
@@ -574,56 +705,6 @@ RSpec.describe(LeechtopDownloader::Downloader) do
       expect { downloader.process_argument('links.txt') }
         .to(output("Error reading links.txt: Permission denied - links.txt\n").to_stdout)
       expect(downloader.failures).to(eq(1))
-    end
-  end
-
-  describe '.web_url' do
-    it 'returns http and https URLs' do
-      urls = %w[http://leechtop.com/a https://example.com/A?b=C#d]
-      expect(urls.map { |candidate| described_class.web_url(candidate) }).to(eq(urls))
-    end
-
-    it 'returns the scheme and the host in lower case' do
-      expect(described_class.web_url('HTTPS://Example.COM/Path')).to(eq('https://example.com/Path'))
-    end
-
-    it 'returns nil for other schemes, URLs without a host, relative paths and strings that are not URLs' do
-      invalid = ['ftp://example.com/a', 'https:///a', 'http:a', 'links.tx', 'a b', '', '# x']
-      expect(invalid.map { |candidate| described_class.web_url(candidate) }).to(all(be_nil))
-    end
-  end
-
-  describe '.urls_in' do
-    it 'leaves out comment lines, but keeps a URL with a fragment' do
-      File.write('links.txt', "#a\n # b\nhttps://leechtop.com/a#b\n")
-      expect(described_class.urls_in('links.txt')).to(eq(['https://leechtop.com/a#b']))
-    end
-
-    it 'drops a byte order mark, only at the start of a line' do
-      File.write('links.txt', "\uFEFFa\nb\uFEFFc\n")
-      expect(described_class.urls_in('links.txt')).to(eq(%W[a b\uFEFFc]))
-    end
-
-    it 'replaces bytes that are not UTF-8' do
-      File.binwrite('links.txt', "a\xE9\n")
-      expect(described_class.urls_in('links.txt')).to(eq(["a\uFFFD"]))
-    end
-
-    it 'returns the argument itself when it is not a file' do
-      expect(described_class.urls_in('https://leechtop.com/a')).to(eq(['https://leechtop.com/a']))
-    end
-
-    it 'returns the stripped, non-empty lines of a file' do
-      File.write('links.txt', " a \r\n\nb")
-      expect(described_class.urls_in('links.txt')).to(eq(%w[a b]))
-    end
-
-    it 'reads the file as UTF-8, whatever the locale' do
-      File.write('links.txt', 'https://leechtop.com/ポケ')
-      allow(File).to(receive(:foreach).and_call_original)
-      described_class.urls_in('links.txt')
-      # File.foreach is called again by the Enumerator it returns, so it is called more than once.
-      expect(File).to(have_received(:foreach).with('links.txt', chomp: true, encoding: Encoding::UTF_8).at_least(:once))
     end
   end
 

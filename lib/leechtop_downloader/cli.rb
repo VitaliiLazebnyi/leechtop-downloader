@@ -64,13 +64,14 @@ module LeechtopDownloader
       downloader.failures.zero?
     end
 
-    # The size limit of the --max-size option (megabytes), which exits with status 1 when it is negative.
+    # The size limit of the --max-size option (megabytes), which exits with status 1 when it is negative or
+    # less than one byte (a limit of 0 bytes would refuse every file).
     # @return [Integer, nil] The limit in bytes; nil for no limit.
     sig { returns(T.nilable(Integer)) }
     def max_size
-      megabytes = options.fetch(:max_size, SizeLimit::DEFAULT_MEGABYTES)
-      fail_with('--max-size must be 0 (no limit) or a positive number of megabytes.') if megabytes.negative?
-      SizeLimit.megabytes_to_bytes(megabytes)
+      bytes = SizeLimit.megabytes_to_bytes(options.fetch(:max_size, SizeLimit::DEFAULT_MEGABYTES))
+      fail_with('--max-size must be 0 (no limit) or a positive number of megabytes.') if bytes && bytes < 1
+      bytes
     end
 
     # Prints an error that keeps the command from downloading anything, and exits with status 1.

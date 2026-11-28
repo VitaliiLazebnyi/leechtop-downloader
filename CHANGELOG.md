@@ -9,9 +9,13 @@
   refused from the size the server announces (`Content-Length`) before anything is read, or, when the server announces
   no size or a wrong one, as soon as more bytes than the limit were received; the partial file is removed, the URL is
   reported as failed and the next URL is processed (BUG-LT-018).
-- File names can no longer contain control characters (terminal escape sequences, newlines), start with a dot or
-  exceed the length the file system allows: such characters are replaced with `_`, and names are shortened to
-  240 bytes, keeping the extension (BUG-LT-015).
+- File names can no longer contain control characters (terminal escape sequences, newlines) or format characters
+  (zero-width spaces, the right-to-left override), consist of blanks only (Unicode blanks included), start with a dot
+  or exceed the length the file system allows: such characters, and bytes that are not UTF-8, are replaced with `_`,
+  and names are shortened to 224 bytes, keeping the extension (BUG-LT-015).
+- A download never writes to a file that exists, and never through a symbolic link: its partial file has a random
+  name of its own and is created exclusively, and the complete file gets its final name without replacing anything
+  (BUG-LT-019).
 - The application lock moved from the shared temporary directory to `leechtop_downloader/lock` in the state
   directory of the user (`$XDG_STATE_HOME`, by default `~/.local/state`); it is never truncated and never opened
   through a symbolic link (BUG-LT-012).
@@ -22,14 +26,19 @@
 - No error of one URL aborts the run anymore: invalid lines of a links file (now also read with a byte order mark or
   in a legacy encoding), names that are too long and file system errors are reported, and the next URL is processed
   (BUG-LT-007).
-- A download is written to `<name>.leechtop-part` and renamed once it is complete, so an interrupted run never
-  leaves a truncated file that later runs skip as existing (BUG-LT-008).
+- A download is written to a partial file (`<name>.<random>.leechtop-part`) that gets the final name once it is
+  complete, so an interrupted run never leaves a truncated file that later runs skip as existing (BUG-LT-008).
+  Partial files that a killed run left behind are removed by a later run once they are a day old.
+- Two runs into the same destination (two accounts, or two machines on a network share, which the application lock
+  does not cover) no longer write into one partial file and corrupt each other's download (BUG-LT-019).
+- A download that ends before the server sent as many bytes as it announced (`Content-Length`) fails that URL and
+  leaves nothing behind, instead of being saved as a complete file (BUG-LT-020).
 - A lock file left behind by a killed run no longer makes later runs skip the file forever (BUG-LT-009).
 - A file whose page and server names differ is no longer downloaded again on every run (BUG-LT-010).
 - Page requests follow up to five redirects (BUG-LT-014).
 - Relative, protocol-relative and mixed-case leechtop.com links are recognized, and a link that a page repeats is
   downloaded once (BUG-LT-016).
-- A file is streamed straight into `<name>.leechtop-part` in the destination directory, in chunks: it is no longer
+- A file is streamed straight into its partial file in the destination directory, in chunks: it is no longer
   downloaded into the temporary directory first and copied from there, so a download needs free space in the
   destination only, and no temporary file is left behind (BUG-LT-017, BUG-LT-018).
 - File names from the page title or the `Content-Disposition` header can no longer write outside the destination
@@ -46,8 +55,15 @@
 
 - `leechtop` exits with status 1 when at least one URL could not be downloaded (BUG-LT-013); the messages are still
   printed to standard output.
-- Files are saved under the name shown on the page; the name the server sends (`Content-Disposition`) is only used
-  when the page shows none (BUG-LT-010).
+- Files are saved under the name shown on the page; the name the server sends (`Content-Disposition`, else the last
+  segment of the URL) is only used when the page shows none (BUG-LT-010). When the page name has no file extension
+  and the server name has one, that extension is appended. Earlier versions saved a file under the server name:
+  `--skip-existing` recognizes a file under either name, so an existing library is not downloaded again. The names
+  the live site shows and sends could not be checked while this was written; the behavior rests on the stubbed
+  pages of the test suite.
+- `--max-size` rejects a limit of less than one byte, which would refuse every file.
+- An error that is neither a download failure nor a file system error is reported with its class
+  (`Error downloading <url>: NoMethodError: ...`), so that a defect is not taken for a network problem.
 - `LeechtopDownloader::Client.download` and `.download_from_html` return the opened download (a
   `Down::ChunkedIO`, which reads the file from the network as it is read and must be closed by the caller) instead
   of a temporary file that already holds it; a connection that fails while the file is read is reported like one
@@ -77,5 +93,6 @@
 
 ### Removed
 
-- The per-file `<name>.lock` marker next to a download (BUG-LT-009); the application lock already keeps two
-  instances from downloading at once.
+- The per-file `<name>.lock` marker next to a download (BUG-LT-009). The application lock keeps two instances of one
+  user account from downloading at once; runs of other accounts or machines into the same directory each write a
+  partial file of their own (BUG-LT-019).

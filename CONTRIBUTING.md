@@ -92,3 +92,14 @@ file and message; every other warning is printed and fails the build.
   `Gemfile.lock` is committed so that CI checks exactly the bundle the RBIs were generated from; the gem RBIs in
   `sorbet/rbi/gems/` are generated: after `bundle update` run `bundle exec tapioca gem` instead of editing them.
 - Record requirements in `REQUIREMENTS.md`, defects in `BUGS.md` and user-visible changes in `CHANGELOG.md`.
+
+## Releasing
+
+Pushing the tag `v<version>` of a commit of `main` runs the release workflow: it verifies the commit, builds and
+signs the gem, pushes it to RubyGems and then creates the GitHub release. If the last step fails after the gem was
+pushed, do not re-run the job (RubyGems refuses to push a version twice, so the job would stop before the release
+step); create the release by hand instead:
+
+```bash
+gh release create v<version> --title v<version> --generate-notes
+```

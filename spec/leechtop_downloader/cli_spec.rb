@@ -105,6 +105,21 @@ RSpec.describe(LeechtopDownloader::CLI) do
       expect(a_request(:get, url)).not_to(have_been_made)
     end
 
+    it 'rejects a --max-size of less than one byte instead of refusing every file', :aggregate_failures do
+      expect { described_class.start(['download', url, '--max-size', '0.0000001']) }
+        .to(output("Error: --max-size must be 0 (no limit) or a positive number of megabytes.\n").to_stdout
+        .and(raise_error(SystemExit) { |error| expect(error.status).to(eq(1)) }))
+      expect(a_request(:get, url)).not_to(have_been_made)
+    end
+
+    it 'accepts a --max-size of one byte', :aggregate_failures do
+      allow(LeechtopDownloader::Downloader).to(receive(:new).and_call_original)
+      expect { described_class.start(['download', url, '--max-size', '0.000001']) }
+        .to(output(/The file is larger than the size limit of 1 bytes/).to_stdout)
+      expect(LeechtopDownloader::Downloader)
+        .to(have_received(:new).with(skip_existing: true, destination: '.', max_size: 1))
+    end
+
     it 'documents --max-size in the help of the command' do
       expect { described_class.start(%w[help download]) }
         .to(output(/\[--max-size=N\] +# Largest size of a downloaded file, in megabytes \(0: no limit\)/).to_stdout)

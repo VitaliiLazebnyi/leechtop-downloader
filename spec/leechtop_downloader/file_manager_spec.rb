@@ -120,10 +120,145 @@ RSpec.describe(LeechtopDownloader::FileManager) do
       expect(Dir.children(downloads_dir)).to(eq([filename]))
     end
 
-    it 'writes to a partial file (.leechtop-part), so that the final name only ever holds a complete file' do
+    it 'writes to a partial file of its own, so that the final name only ever holds a complete file' do
       allow(File).to(receive(:open).and_call_original)
       described_class.save_stream(io, filename, downloads_dir)
-      expect(File).to(have_received(:open).with(File.join(downloads_dir, 'test_file.bin.leechtop-part'), 'wb'))
+      expect(File).to(have_received(:open).with(%r{\Adownloads/test_file\.bin\.\h{8}\.leechtop-part\z}, 'wbx'))
+    end
+
+    it 'names the partial file differently for every download' do
+      paths = []
+      allow(described_class).to(receive(:copy_chunks)) { |_io, part| paths.push(File.basename(part)).size }
+      %w[one two].each { |directory| described_class.save_stream(StringIO.new('x'), 'same.bin', directory) }
+      expect(paths.uniq).to(match(Array.new(2) { /\Asame\.bin\.\h{8}\.leechtop-part\z/ }))
+    end
+
+    context 'when something already has the name of the partial file (regression)' do
+      let(:downloads_dir) { 'taken' }
+
+      before do
+        FileUtils.mkdir_p('taken')
+        File.write('victim.txt', 'hello')
+        allow(SecureRandom).to(receive(:hex).with(4).and_return('0badcafe'))
+      end
+
+      it 'never writes to a file that exists, and does not remove it', :aggregate_failures do
+        File.write('taken/test_file.bin.0badcafe.leechtop-part', 'of another run')
+        expect { described_class.save_stream(io, filename, 'taken') }
+          .to(raise_error(Errno::EEXIST))
+        expect(Dir.glob('taken/*').map { |path| [path, File.read(path)] })
+          .to(eq([['taken/test_file.bin.0badcafe.leechtop-part', 'of another run']]))
+      end
+
+      it 'never writes through a symbolic link, and leaves the link and its target alone', :aggregate_failures do
+        File.symlink(File.expand_path('victim.txt'), 'taken/test_file.bin.0badcafe.leechtop-part')
+        expect { described_class.save_stream(io, filename, 'taken') }
+          .to(raise_error(Errno::EEXIST))
+        expect([File.read('victim.txt'), Dir.glob('taken/*').map { |path| File.symlink?(path) }])
+          .to(eq(['hello', [true]]))
+      end
+    end
+
+    context 'when a file named like the partial file of earlier versions exists (regression)' do
+      before do
+        FileUtils.mkdir_p(downloads_dir)
+        File.write("#{filepath}.leechtop-part", 'a complete download')
+      end
+
+      it 'keeps that file', :aggregate_failures do
+        described_class.save_stream(io, filename, downloads_dir)
+        expect(File.read("#{filepath}.leechtop-part")).to(eq('a complete download'))
+        expect(File.read(filepath)).to(eq(file_content))
+      end
+    end
+
+    it 'never saves a file under a name that ends like a partial file: an underscore is appended' do
+      expect(described_class.save_stream(io, 'a.zip.0badcafe.leechtop-part', downloads_dir))
+        .to(eq([9, 'a.zip.0badcafe.leechtop-part_']))
+    end
+
+    context 'when the server sent fewer bytes than it announced (regression)' do
+      let(:io) { opened_download(chunks: ['x' * 9_000, 'x' * 11_000], size: 50_000) }
+
+      it 'fails instead of saving a truncated file, leaving nothing behind', :aggregate_failures do
+        incomplete = 'The download is incomplete: received 20000 of 50000 bytes.'
+        expect { described_class.save_stream(io, filename, downloads_dir) }
+          .to(raise_error(LeechtopDownloader::Client::DownloadError, incomplete))
+        expect(Dir.children(downloads_dir)).to(be_empty)
+      end
+
+      it 'fails for a subclass of the stream Down opens as well' do
+        download = opened_download(chunks: ['x'], size: 2, type: Class.new(Down::ChunkedIO))
+        expect { described_class.save_stream(download, filename, downloads_dir) }
+          .to(raise_error(LeechtopDownloader::Client::DownloadError))
+      end
+    end
+
+    it 'fails when the server sent more bytes than it announced' do
+      expect { described_class.save_stream(opened_download(chunks: ['xyz'], size: 2), filename, downloads_dir) }
+        .to(raise_error(LeechtopDownloader::Client::DownloadError, /received 3 of 2 bytes/))
+    end
+
+    it 'saves a download of exactly the announced size' do
+      expect(described_class.save_stream(opened_download(chunks: %w[ab c], size: 3), filename, downloads_dir))
+        .to(eq([3, filename]))
+    end
+
+    it 'saves a download without an announced size (a compressed or a chunked response)' do
+      expect(described_class.save_stream(opened_download(chunks: %w[ab c]), filename, downloads_dir))
+        .to(eq([3, filename]))
+    end
+
+    it 'does not compare the size of a stream that Down did not open' do
+      stream = StringIO.new('abc')
+      stream.read(1)
+      expect(described_class.save_stream(stream, filename, downloads_dir)).to(eq([2, filename]))
+    end
+
+    context 'when another run takes the final name just before the file gets it (regression)' do
+      before do
+        allow(File).to(receive(:link).and_wrap_original) do |link, partial, target|
+          File.write(target, 'of another run') if target == filepath
+          link.call(partial, target)
+        end
+      end
+
+      it 'does not replace that file: the next free name is taken (LT-REQ-006)', :aggregate_failures do
+        expect { described_class.save_stream(io, filename, downloads_dir) }
+          .to(output("Warning: File 'test_file.bin' already exists. Saving as 'test_file_1.bin'\n").to_stdout)
+        expect([filepath, 'downloads/test_file_1.bin'].map { |path| File.read(path) })
+          .to(eq(['of another run', file_content]))
+        expect(Dir.children(downloads_dir).size).to(eq(2))
+      end
+    end
+
+    context 'when the file system has no hard links' do
+      before { allow(File).to(receive(:link).and_raise(Errno::EPERM)) }
+
+      it 'renames the partial file instead', :aggregate_failures do
+        expect(described_class.save_stream(io, filename, downloads_dir)).to(eq([9, filename]))
+        expect(Dir.children(downloads_dir)).to(eq([filename]))
+        expect(File.read(filepath)).to(eq(file_content))
+      end
+    end
+
+    context 'when a symbolic link that leads nowhere has the name of the file (regression)' do
+      before do
+        FileUtils.mkdir_p(downloads_dir)
+        File.symlink(File.expand_path('missing'), filepath)
+      end
+
+      it 'treats the name as taken, and never writes through the link', :aggregate_failures do
+        expect { expect(described_class.save_stream(io, filename, downloads_dir)).to(eq([9, 'test_file_1.bin'])) }
+          .to(output(/Saving as 'test_file_1.bin'/).to_stdout)
+        expect([File.symlink?(filepath), File.exist?('missing')]).to(eq([true, false]))
+      end
+
+      it 'skips a counted name that such a link has, too', :aggregate_failures do
+        File.symlink(File.expand_path('missing'), File.join(downloads_dir, 'test_file_1.bin'))
+        expect { expect(described_class.save_stream(io, filename, downloads_dir)).to(eq([9, 'test_file_2.bin'])) }
+          .to(output(/Saving as 'test_file_2.bin'/).to_stdout)
+      end
     end
 
     context 'when the copy is interrupted (regression)' do

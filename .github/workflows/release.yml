@@ -96,8 +96,9 @@ jobs:
       - env:
           RUBYOPT: -w -W:deprecated -W:performance -r${{ github.workspace }}/script/upstream_warnings.rb
         run: gem push "leechtop_downloader-${VERSION}.gem"
-      # Last, once the gem is on RubyGems: a failed push must not leave a GitHub release without a published gem
-      # (and a release that already exists would make a re-run of this job fail before it reaches the push).
+      # Last, once the gem is on RubyGems: a failed push must not leave a GitHub release without a published gem.
+      # When this step fails after the push, the job cannot be re-run (RubyGems refuses to push a version twice):
+      # the release is then created by hand, see CONTRIBUTING.md.
       - env:
           GH_TOKEN: ${{ github.token }}
         name: Create the GitHub release
