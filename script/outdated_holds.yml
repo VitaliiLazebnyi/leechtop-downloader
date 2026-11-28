@@ -1,6 +1,6 @@
 ---
 # Every dependency is at its newest release, except the holds below. Each one quotes the exact upstream reason
-# (checked on 2026-11-07). `rake outdated` (script/outdated.rb) fails for any other outdated dependency, and for
+# (checked on 2026-11-29). `rake outdated` (script/outdated.rb) fails for any other outdated dependency, and for
 # a hold that is no longer needed.
 
 # Gems that an upstream gemspec keeps below their newest release.
@@ -12,9 +12,6 @@ gems:
     newest: 2.0.0
   prism:
     blocked_by:
-      - 'rubocop-ast 1.50.0: prism ~> 1.7'
-      - 'flay 2.14.4: prism ~> 1.7'
-      - 'flog 4.9.4: prism ~> 1.7'
       - 'debride 1.15.2: prism ~> 1.7'
       - 'rbi 0.5.0: prism ~> 1.0'
     newest: 2.1.0
@@ -28,11 +25,12 @@ ruby:
     #   warning: parser/current is loading parser/ruby33, which recognizes 3.3.x-compliant syntax, but you are
     #   running 4.0.9.
     # Unparser already parses with Prism on Ruby 3.4+, but still loads parser/current to build its AST.
-    # Silencing the warning would be a suppression, so Mutant runs on the newest Ruby 3.3 instead (the oldest
-    # supported Ruby, which the RSpec matrix tests as well).
+    # Silencing the warning would be a suppression, so Mutant runs on the newest Ruby 3.3 instead: parser
+    # 3.3.14.0 warns on every Ruby other than 3.3.14, Ruby 3.3.13 included (the RSpec matrix still tests 3.3.13,
+    # the name of its required status check).
     blocked_by:
       - 'mutant 0.17.1: lib/mutant.rb'
       - 'unparser 0.9.0: lib/unparser.rb'
-    ruby: 3.3.13
+    ruby: 3.3.14
     workflow: .github/workflows/mutation.yml
 ...

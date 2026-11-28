@@ -56,16 +56,20 @@ RSpec.configure do |config|
   config.include(LeechtopPages)
 
   # No example may reach the network, and every example starts in an empty working directory (downloads
-  # land in the current directory by default) with its own temporary directory for the application lock.
+  # land in the current directory by default) with its own temporary directory and its own state directory
+  # (XDG_STATE_HOME) for the application lock, so that no example touches the home directory of the user.
   config.around do |example|
     Dir.mktmpdir('leechtop-spec') do |directory|
       example.metadata[:tmpdir] = FileUtils.mkdir_p(File.join(directory, 'tmp')).first
+      example.metadata[:state_home] = File.join(directory, 'state')
       Dir.chdir(FileUtils.mkdir_p(File.join(directory, 'work')).first) { example.run }
     end
   end
 
   config.before do |example|
     allow(Dir).to(receive(:tmpdir).and_return(example.metadata.fetch(:tmpdir)))
+    allow(ENV).to(receive(:fetch).and_call_original)
+    allow(ENV).to(receive(:fetch).with('XDG_STATE_HOME', '').and_return(example.metadata.fetch(:state_home)))
   end
 
   # Ruby warnings are failures, never noise.

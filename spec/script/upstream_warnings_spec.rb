@@ -18,7 +18,7 @@ RSpec.describe(UpstreamWarnings) do
   let(:gems)    { '/usr/lib/ruby/gems/4.0.0/gems'           }
 
   it 'drops a listed warning of the listed gem version' do
-    printer.warn("#{gems}/yard-0.9.45/lib/yard/cli/yardoc.rb:230: warning: setting Encoding.default_internal\n")
+    printer.warn("#{gems}/yard-0.9.46/lib/yard/cli/yardoc.rb:230: warning: setting Encoding.default_internal\n")
     expect(printer.printed).to(eq([]))
   end
 
@@ -31,19 +31,19 @@ RSpec.describe(UpstreamWarnings) do
   end
 
   it 'prints the same warning of another gem version' do
-    message = "#{gems}/yard-0.9.46/lib/yard/cli/yardoc.rb:230: warning: setting Encoding.default_internal\n"
+    message = "#{gems}/yard-0.9.47/lib/yard/cli/yardoc.rb:230: warning: setting Encoding.default_internal\n"
     printer.warn(message)
     expect(printer.printed).to(eq([message]))
   end
 
   it 'prints another warning of a listed file' do
-    message = "#{gems}/yard-0.9.45/lib/yard/cli/yardoc.rb:9: warning: assigned but unused variable - x\n"
+    message = "#{gems}/yard-0.9.46/lib/yard/cli/yardoc.rb:9: warning: assigned but unused variable - x\n"
     printer.warn(message)
     expect(printer.printed).to(eq([message]))
   end
 
   it 'prints a warning whose listed text is not at the end of its first line' do
-    message = "#{gems}/yard-0.9.45/lib/yard/cli/yardoc.rb:9: warning: setting Encoding.default_internal twice\n"
+    message = "#{gems}/yard-0.9.46/lib/yard/cli/yardoc.rb:9: warning: setting Encoding.default_internal twice\n"
     printer.warn(message)
     expect(printer.printed).to(eq([message]))
   end

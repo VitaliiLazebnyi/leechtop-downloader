@@ -17,6 +17,10 @@ RSpec.describe(LeechtopDownloader::Client) do
       expect(%w[http://leechtop.com/a https://leechtop.com/a https://www.leechtop.com/a].grep(pattern).size).to(eq(3))
     end
 
+    it 'matches the scheme and the host in any letter case' do
+      expect(%w[HTTPS://LEECHTOP.COM/a Http://Www.LeechTop.com/a].grep(pattern).size).to(eq(2))
+    end
+
     it 'does not match other hosts' do
       expect(%w[https://leechtop.com.example/a https://example.com/leechtop.com/a].grep(pattern)).to(be_empty)
     end
@@ -33,10 +37,40 @@ RSpec.describe(LeechtopDownloader::Client) do
       expect(described_class.download(url).read).to(eq('file data'))
     end
 
-    it 'passes the open and read timeouts to Down' do
-      allow(Down).to(receive(:download).and_call_original)
+    it 'opens the download with the open and read timeouts, without a cache that could rewind it (BUG-LT-018)' do
+      allow(Down).to(receive(:open).and_call_original)
       described_class.download(url)
-      expect(Down).to(have_received(:download).with(direct_link, open_timeout: 10, read_timeout: 60))
+      expect(Down).to(have_received(:open).with(direct_link, open_timeout: 10, read_timeout: 60, rewindable: false))
+    end
+
+    it 'returns the opened download, whose body is read from the network as it is consumed' do
+      expect(described_class.download(url)).to(be_an_instance_of(Down::ChunkedIO))
+    end
+
+    it 'never buffers the file in a temporary file (BUG-LT-018)', :aggregate_failures do
+      allow(Tempfile).to(receive(:new).and_call_original)
+      expect(described_class.download(url).read).to(eq('file data'))
+      expect(Tempfile).not_to(have_received(:new))
+    end
+
+    it 'follows the redirects of the direct link', :aggregate_failures do
+      stub_request(:get, direct_link).to_return(status: 302, headers: { location: '/moved/final.rar' })
+      stub_file('https://cdn.example/moved/final.rar', 'moved data')
+      download = described_class.download(url)
+      expect(download.read).to(eq('moved data'))
+      expect(LeechtopDownloader::Filename.for_download(download, '')).to(eq('final.rar'))
+    end
+
+    it 'raises a DownloadError when the direct link redirects too often' do
+      stub_request(:get, direct_link).to_return(status: 302, headers: { location: direct_link })
+      expect { described_class.download(url) }
+        .to(raise_error(download_error, /\ANetwork or extraction failure: /))
+    end
+
+    it 'raises a DownloadError when the host server cannot be reached' do
+      stub_request(:get, direct_link).to_timeout
+      expect { described_class.download(url) }
+        .to(raise_error(download_error, 'Network or extraction failure: timed out waiting for connection to open'))
     end
 
     it 'raises a DownloadError when the file is not found (404)' do
@@ -75,10 +109,15 @@ RSpec.describe(LeechtopDownloader::Client) do
       expect(described_class.download_from_html(file_page).read).to(eq('file data'))
     end
 
-    it 'passes the open and read timeouts to Down' do
-      allow(Down).to(receive(:download).and_call_original)
+    it 'opens the download with the open and read timeouts, without a cache that could rewind it (BUG-LT-018)' do
+      allow(Down).to(receive(:open).and_call_original)
       described_class.download_from_html(file_page)
-      expect(Down).to(have_received(:download).with(direct_link, open_timeout: 10, read_timeout: 60))
+      expect(Down).to(have_received(:open).with(direct_link, open_timeout: 10, read_timeout: 60, rewindable: false))
+    end
+
+    it 'announces the size the server sent (Content-Length)' do
+      stub_file(direct_link, 'file data', headers: { content_length: '9' })
+      expect(described_class.download_from_html(file_page).size).to(eq(9))
     end
 
     it 'raises a DownloadError when the AJAX request fails' do
@@ -127,6 +166,56 @@ RSpec.describe(LeechtopDownloader::Client) do
       stub_request(:get, url).to_timeout
       expect { described_class.fetch_metadata(url) }
         .to(raise_error(download_error, /\AFailed to load page: \S/))
+    end
+
+    context 'when the page redirects (regression)' do
+      let(:target) { 'https://leechtop.com/moved.bin' }
+
+      before { stub_page(target, file_page(filename: 'Moved.zip')) }
+
+      it 'follows every kind of redirect', :aggregate_failures do
+        [301, 302, 303, 307, 308].each do |status|
+          stub_request(:get, url).to_return(status: status, headers: { location: target })
+          expect(described_class.fetch_metadata(url).fetch(:filename)).to(eq('Moved.zip'))
+        end
+      end
+
+      it 'does not follow other statuses that carry a Location header' do
+        stub_request(:get, url).to_return(status: 300, headers: { location: target })
+        expect { described_class.fetch_metadata(url) }
+          .to(raise_error(download_error, 'Failed to load page: HTTP 300'))
+      end
+
+      it 'resolves a relative location against the URL of the page' do
+        stub_request(:get, url).to_return(status: 301, headers: { location: '/moved.bin' })
+        expect(described_class.fetch_metadata(url).fetch(:filename)).to(eq('Moved.zip'))
+      end
+
+      it 'follows five redirects in a row' do
+        hops = Array.new(4) { |index| "https://leechtop.com/hop#{index}" }
+        [url, *hops, target].each_cons(2) do |from, to|
+          stub_request(:get, from).to_return(status: 302, headers: { location: to })
+        end
+        expect(described_class.fetch_metadata(url).fetch(:filename)).to(eq('Moved.zip'))
+      end
+
+      it 'gives up after five redirects', :aggregate_failures do
+        stub_request(:get, url).to_return(status: 302, headers: { location: url })
+        expect { described_class.fetch_metadata(url) }
+          .to(raise_error(download_error, 'Failed to load page: HTTP 302'))
+        expect(a_request(:get, url)).to(have_been_made.times(6))
+      end
+
+      it 'raises a DownloadError when the location is not a valid URL' do
+        stub_request(:get, url).to_return(status: 301, headers: { location: 'https://exa mple.com/' })
+        expect { described_class.fetch_metadata(url) }
+          .to(raise_error(download_error, /\AFailed to load page: bad URI/))
+      end
+
+      it 'requests the same page again when the redirect names no location' do
+        stub_request(:get, url).to_return(status: 301).then.to_return(status: 200, body: file_page)
+        expect(described_class.fetch_metadata(url).fetch(:filename)).to(eq('MyFile.zip'))
+      end
     end
 
     it 'requests the page with the open and read timeouts' do
@@ -232,6 +321,28 @@ RSpec.describe(LeechtopDownloader::Client) do
       stub_page(page_url, links_page)
       expect(described_class.extract_page_links(page_url))
         .to(eq(['https://leechtop.com/file1/', 'http://www.leechtop.com/file2/']))
+    end
+
+    it 'resolves relative, protocol-relative and padded links against the URL of the page (regression)' do
+      page = '<a href="file1">1</a><a href="//LeechTop.com/file2">2</a><a href=" https://leechtop.com/file3 ">3</a>'
+      stub_page('https://leechtop.com/index/', %(#{page}<a href="//other.com/file4">4</a>))
+      expect(described_class.extract_page_links('https://leechtop.com/index/'))
+        .to(eq(%w[https://leechtop.com/index/file1 https://leechtop.com/file2 https://leechtop.com/file3]))
+    end
+
+    it 'returns a link once, however often the page repeats it (regression)' do
+      stub_page(page_url, '<a href="https://leechtop.com/a">image</a><a href="https://leechtop.com/a">text</a>')
+      expect(described_class.extract_page_links(page_url)).to(eq(['https://leechtop.com/a']))
+    end
+
+    it 'ignores anchors without href even on a leechtop.com page' do
+      stub_page('https://leechtop.com/index/', '<a>No href</a>')
+      expect(described_class.extract_page_links('https://leechtop.com/index/')).to(eq([]))
+    end
+
+    it 'ignores links that are not valid URLs' do
+      stub_page(page_url, '<a href="https://leechtop.com/a b">invalid</a><a href="https://leechtop.com/c">c</a>')
+      expect(described_class.extract_page_links(page_url)).to(eq(['https://leechtop.com/c']))
     end
 
     it 'returns an empty array if no links are found' do
