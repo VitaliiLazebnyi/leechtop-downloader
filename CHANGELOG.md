@@ -58,12 +58,12 @@
 - The release workflow only releases commits of `main`, publishes to RubyGems before it creates the GitHub release,
   and no longer installs the development bundle in the job that publishes.
 - Ruby 3.3 or newer is required (Ruby 3.2 reached its end of life); development uses Ruby 4.0.9.
-- Runtime dependencies require their current releases: down 5.6, faraday 2.15, nokogiri 1.19 and thor 1.5.
+- Runtime dependencies require their current releases: down 6.0, faraday 2.15, nokogiri 1.19 and thor 1.5.
 - Pull requests fail on any added dependency whose OpenSSF Scorecard is below 3, except for the per-package
   allowances (with their reasons) in `.github/dependency-review.yml`.
 - `Gemfile.lock` is committed, so CI checks the exact bundle the Sorbet RBIs were generated from.
-- The locked bundle, RubyGems and Bundler (4.0.24), the GitHub Actions and the CI tools are at their newest releases
-  (2026-11-07), including the rubocop-md 3.0 development dependency.
+- The locked bundle, RubyGems and Bundler (4.1.1), the GitHub Actions and the CI tools are at their newest releases
+  (2026-11-29), including the rubocop-md 3.0 development dependency.
 - Failures to find the download button, its tokens, the nonce or the direct link raise
   `LeechtopDownloader::Client::ExtractionError` (a `LeechtopDownloader::Error`) instead of a bare `RuntimeError`;
   `Client.download` still reports them as a `DownloadError` with the same message.

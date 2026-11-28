@@ -5,91 +5,91 @@
 # Please instead update this file by running `bin/tapioca gem flay`.
 
 
-# pkg:gem/flay#lib/flay.rb:661
+# pkg:gem/flay#lib/flay.rb:675
 class Array
   include ::Enumerable
 
   # Delete anything in +self+ if they are identical to anything in +other+.
   #
-  # pkg:gem/flay#lib/flay.rb:666
+  # pkg:gem/flay#lib/flay.rb:680
   def delete_eql(other); end
 end
 
-# pkg:gem/flay#lib/flay.rb:11
+# pkg:gem/flay#lib/flay.rb:25
 class Flay
   # Create a new instance of Flay with +option+s.
   #
-  # pkg:gem/flay#lib/flay.rb:174
+  # pkg:gem/flay#lib/flay.rb:188
   def initialize(option = T.unsafe(nil)); end
 
   # Prune, find identical nodes, and update masses.
   #
-  # pkg:gem/flay#lib/flay.rb:221
+  # pkg:gem/flay#lib/flay.rb:235
   def analyze(filter = T.unsafe(nil)); end
 
-  # pkg:gem/flay#lib/flay.rb:457
+  # pkg:gem/flay#lib/flay.rb:471
   def collapse_and_label(ary); end
 
   # Before processing, filter any sexp's that match against filters
   # specified in +option[:filters]+. This changes the sexp itself.
   #
-  # pkg:gem/flay#lib/flay.rb:289
+  # pkg:gem/flay#lib/flay.rb:303
   def filter_sexp(exp); end
 
-  # pkg:gem/flay#lib/flay.rb:168
+  # pkg:gem/flay#lib/flay.rb:182
   def hashes; end
 
   # :stopdoc:
   #
-  # pkg:gem/flay#lib/flay.rb:167
+  # pkg:gem/flay#lib/flay.rb:181
   def identical; end
 
   # :stopdoc:
   #
-  # pkg:gem/flay#lib/flay.rb:167
+  # pkg:gem/flay#lib/flay.rb:181
   def identical=(_arg0); end
 
   # :stopdoc:
   #
-  # pkg:gem/flay#lib/flay.rb:167
+  # pkg:gem/flay#lib/flay.rb:181
   def mass_threshold; end
 
   # :stopdoc:
   #
-  # pkg:gem/flay#lib/flay.rb:167
+  # pkg:gem/flay#lib/flay.rb:181
   def mass_threshold=(_arg0); end
 
   # :stopdoc:
   #
-  # pkg:gem/flay#lib/flay.rb:167
+  # pkg:gem/flay#lib/flay.rb:181
   def masses; end
 
   # :stopdoc:
   #
-  # pkg:gem/flay#lib/flay.rb:167
+  # pkg:gem/flay#lib/flay.rb:181
   def masses=(_arg0); end
 
   # Output an n-way diff from +data+. This is only used if --diff is
   # given.
   #
-  # pkg:gem/flay#lib/flay.rb:421
+  # pkg:gem/flay#lib/flay.rb:435
   def n_way_diff(*data); end
 
-  # pkg:gem/flay#lib/flay.rb:168
+  # pkg:gem/flay#lib/flay.rb:182
   def option; end
 
-  # pkg:gem/flay#lib/flay.rb:451
+  # pkg:gem/flay#lib/flay.rb:465
   def pad_with_empty_strings(ary); end
 
   # Process any number of files.
   #
-  # pkg:gem/flay#lib/flay.rb:187
+  # pkg:gem/flay#lib/flay.rb:201
   def process(*files); end
 
   # Process "fuzzy" matches for +node+. A fuzzy match is a subset of
   # +node+ up to +difference+ elements less than the original.
   #
-  # pkg:gem/flay#lib/flay.rb:321
+  # pkg:gem/flay#lib/flay.rb:335
   def process_fuzzy(node, difference); end
 
   # Parse a ruby +file+ and return the sexp.
@@ -97,198 +97,212 @@ class Flay
   # --
   # TODO: change the system and rename this to parse_rb.
   #
-  # pkg:gem/flay#lib/flay.rb:276
+  # pkg:gem/flay#lib/flay.rb:290
   def process_rb(file); end
 
   # Process a sexp +pt+.
   #
-  # pkg:gem/flay#lib/flay.rb:301
+  # pkg:gem/flay#lib/flay.rb:315
   def process_sexp(pt); end
 
   # Prunes nodes that aren't relevant to analysis or are already
   # covered by another node. Also deletes nodes based on the
   # +:filters+ option.
   #
-  # pkg:gem/flay#lib/flay.rb:352
+  # pkg:gem/flay#lib/flay.rb:366
   def prune; end
 
   # Conservative prune. Remove any bucket that is known to contain a
   # subnode element of a node in another bucket.
   #
-  # pkg:gem/flay#lib/flay.rb:368
+  # pkg:gem/flay#lib/flay.rb:382
   def prune_conservatively; end
 
   # Liberal prune. Remove any _element_ from a bucket that is known to
   # be a subnode of another node. Removed by identity.
   #
-  # pkg:gem/flay#lib/flay.rb:386
+  # pkg:gem/flay#lib/flay.rb:400
   def prune_liberally; end
 
   # Output the report. Duh.
   #
-  # pkg:gem/flay#lib/flay.rb:487
+  # pkg:gem/flay#lib/flay.rb:501
   def report(io = T.unsafe(nil)); end
 
-  # pkg:gem/flay#lib/flay.rb:534
+  # pkg:gem/flay#lib/flay.rb:548
   def sexp_to_rb(sexp); end
 
-  # pkg:gem/flay#lib/flay.rb:441
+  # pkg:gem/flay#lib/flay.rb:455
   def split_and_group(ary); end
 
   # Calculate summary scores on a per-file basis. For --summary.
   #
-  # pkg:gem/flay#lib/flay.rb:470
+  # pkg:gem/flay#lib/flay.rb:484
   def summary; end
 
   # :stopdoc:
   #
-  # pkg:gem/flay#lib/flay.rb:167
+  # pkg:gem/flay#lib/flay.rb:181
   def total; end
 
   # :stopdoc:
   #
-  # pkg:gem/flay#lib/flay.rb:167
+  # pkg:gem/flay#lib/flay.rb:181
   def total=(_arg0); end
 
   # Reset total and recalculate the masses for all nodes in +hashes+.
   #
-  # pkg:gem/flay#lib/flay.rb:260
+  # pkg:gem/flay#lib/flay.rb:274
   def update_masses; end
 
   class << self
     # Returns the default options.
     #
-    # pkg:gem/flay#lib/flay.rb:39
+    # pkg:gem/flay#lib/flay.rb:53
     def default_options; end
 
     # Loads all flay plugins. Files must be named "flay_*.rb".
     #
-    # pkg:gem/flay#lib/flay.rb:144
+    # pkg:gem/flay#lib/flay.rb:158
     def load_plugins; end
 
     # Process options in +args+, defaulting to +ARGV+.
     #
-    # pkg:gem/flay#lib/flay.rb:58
+    # pkg:gem/flay#lib/flay.rb:72
     def parse_options(args = T.unsafe(nil)); end
 
-    # pkg:gem/flay#lib/flay.rb:24
+    # pkg:gem/flay#lib/flay.rb:38
     def run(args = T.unsafe(nil)); end
   end
 end
 
 # so I can move this to flog wholesale
 #
-# pkg:gem/flay#lib/flay.rb:139
+# pkg:gem/flay#lib/flay.rb:153
 Flay::DEFAULT_IGNORE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/flay#lib/flay.rb:16
+# pkg:gem/flay#lib/flay.rb:30
 class Flay::Item < ::Struct
-  # pkg:gem/flay#lib/flay.rb:17
+  # pkg:gem/flay#lib/flay.rb:31
   def identical?; end
 end
 
-# pkg:gem/flay#lib/flay.rb:20
+# pkg:gem/flay#lib/flay.rb:34
 class Flay::Location < ::Struct
-  # pkg:gem/flay#lib/flay.rb:21
+  # pkg:gem/flay#lib/flay.rb:35
   def fuzzy?; end
 end
 
 # prevents exponential blowout
 #
-# pkg:gem/flay#lib/flay.rb:314
+# pkg:gem/flay#lib/flay.rb:328
 Flay::MAX_AVG_MASS = T.let(T.unsafe(nil), Integer)
 
 # :stopdoc:
 #
-# pkg:gem/flay#lib/flay.rb:313
+# pkg:gem/flay#lib/flay.rb:327
 Flay::MAX_NODE_SIZE = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/flay#lib/flay.rb:14
+# pkg:gem/flay#lib/flay.rb:28
 class Flay::NotRubyParser < ::Prism::Translation::RubyParser; end
 
-# pkg:gem/flay#lib/flay.rb:12
+# pkg:gem/flay#lib/flay.rb:26
 Flay::VERSION = T.let(T.unsafe(nil), String)
 
-# pkg:gem/flay#lib/flay.rb:549
+# pkg:gem/flay#lib/flay.rb:11
+class Prism::Translation::RubyParser; end
+
+# pkg:gem/flay#lib/flay.rb:12
+module Prism::Translation::RubyParser::TweakIt
+  # TODO: remove after https://github.com/ruby/prism/pull/4360 merged
+  #
+  # pkg:gem/flay#lib/flay.rb:14
+  def visit_it_local_variable_read_node(node); end
+
+  # pkg:gem/flay#lib/flay.rb:18
+  def visit_local_variable_read_node(node); end
+end
+
+# pkg:gem/flay#lib/flay.rb:563
 class Sexp < ::Array
-  # pkg:gem/flay#lib/flay.rb:591
+  # pkg:gem/flay#lib/flay.rb:605
   def +(o); end
 
   # needed for STRICT_SEXP
   #
-  # pkg:gem/flay#lib/flay.rb:584
+  # pkg:gem/flay#lib/flay.rb:598
   def [](a); end
 
   # Returns a list of structural hashes for all nodes (and sub-nodes)
   # of this sexp.
   #
-  # pkg:gem/flay#lib/flay.rb:568
+  # pkg:gem/flay#lib/flay.rb:582
   def all_structural_subhashes; end
 
   # Return the index of the last non-code element, or nil if this sexp
   # is not a code-bearing node.
   #
-  # pkg:gem/flay#lib/flay.rb:607
+  # pkg:gem/flay#lib/flay.rb:621
   def code_index; end
 
-  # pkg:gem/flay#lib/flay.rb:618
+  # pkg:gem/flay#lib/flay.rb:632
   def has_code?; end
 
   # Whether or not this sexp is a mutated/modified sexp.
   #
-  # pkg:gem/flay#lib/flay.rb:553
+  # pkg:gem/flay#lib/flay.rb:567
   def modified; end
 
   # Whether or not this sexp is a mutated/modified sexp.
   #
-  # pkg:gem/flay#lib/flay.rb:553
+  # pkg:gem/flay#lib/flay.rb:567
   def modified=(_arg0); end
 
-  # pkg:gem/flay#lib/flay.rb:554
+  # pkg:gem/flay#lib/flay.rb:568
   def modified?; end
 
-  # pkg:gem/flay#lib/flay.rb:635
+  # pkg:gem/flay#lib/flay.rb:649
   def pure_ruby_hash; end
 
   # Useful general array method that splits the array from 0..+n+ and
   # the rest. Returns both sections.
   #
-  # pkg:gem/flay#lib/flay.rb:599
+  # pkg:gem/flay#lib/flay.rb:613
   def split_at(n); end
 
   # Split the sexp into front-matter and code-matter, returning both.
   # See #code_index.
   #
-  # pkg:gem/flay#lib/flay.rb:624
+  # pkg:gem/flay#lib/flay.rb:638
   def split_code; end
 
   # Calculate the structural hash for this sexp. Cached, so don't
   # modify the sexp afterwards and expect it to be correct.
   #
-  # pkg:gem/flay#lib/flay.rb:560
+  # pkg:gem/flay#lib/flay.rb:574
   def structural_hash; end
 
   private
 
-  # pkg:gem/flay#lib/flay.rb:576
+  # pkg:gem/flay#lib/flay.rb:590
   def initialize_copy(o); end
 end
 
-# pkg:gem/flay#lib/flay.rb:633
+# pkg:gem/flay#lib/flay.rb:647
 Sexp::MAX_INT32 = T.let(T.unsafe(nil), Integer)
 
 # straight from flay-persistent
 #
-# pkg:gem/flay#lib/flay.rb:631
+# pkg:gem/flay#lib/flay.rb:645
 Sexp::NODE_NAMES = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/flay#lib/flay.rb:545
+# pkg:gem/flay#lib/flay.rb:559
 class String
   include ::Comparable
 
-  # pkg:gem/flay#lib/flay.rb:546
+  # pkg:gem/flay#lib/flay.rb:560
   def group; end
 
-  # pkg:gem/flay#lib/flay.rb:546
+  # pkg:gem/flay#lib/flay.rb:560
   def group=(_arg0); end
 end
