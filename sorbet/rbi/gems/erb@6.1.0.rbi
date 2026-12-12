@@ -1532,16 +1532,16 @@ end
 #
 # A utility module for conversion routines, often handy in HTML generation.
 #
-# pkg:gem/erb#lib/erb/util.rb:33
+# pkg:gem/erb#lib/erb/util.rb:34
 module ERB::Util
   include ::ERB::Escape
 
   private
 
-  # pkg:gem/erb#lib/erb/util.rb:48
+  # pkg:gem/erb#lib/erb/util.rb:49
   def h(_arg0); end
 
-  # pkg:gem/erb#lib/erb/util.rb:74
+  # pkg:gem/erb#lib/erb/util.rb:75
   def u(s); end
 
   # A utility method for encoding the String _s_ as a URL.
@@ -1557,20 +1557,20 @@ module ERB::Util
   #
   # cgi.gem <= v0.3.2
   #
-  # pkg:gem/erb#lib/erb/util.rb:64
+  # pkg:gem/erb#lib/erb/util.rb:65
   def url_encode(s); end
 
   class << self
-    # pkg:gem/erb#lib/erb/util.rb:49
+    # pkg:gem/erb#lib/erb/util.rb:50
     def h(_arg0); end
 
-    # pkg:gem/erb#lib/erb/util.rb:47
+    # pkg:gem/erb#lib/erb/util.rb:48
     def html_escape(_arg0); end
 
-    # pkg:gem/erb#lib/erb/util.rb:75
+    # pkg:gem/erb#lib/erb/util.rb:76
     def u(s); end
 
-    # pkg:gem/erb#lib/erb/util.rb:76
+    # pkg:gem/erb#lib/erb/util.rb:77
     def url_encode(s); end
   end
 end

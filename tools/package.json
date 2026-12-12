@@ -6,9 +6,9 @@
   "license": "MIT",
   "overrides": {
     "katex": "0.19.1",
-    "re2js": "2.8.8"
+    "re2js": "2.11.0"
   },
   "devDependencies": {
-    "markdownlint-cli2": "0.24.0"
+    "markdownlint-cli2": "0.24.2"
   }
 }
