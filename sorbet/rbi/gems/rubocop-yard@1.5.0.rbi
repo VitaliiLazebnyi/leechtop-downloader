@@ -60,23 +60,53 @@ class RuboCop::Cop::YARD::CollectionStyle < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:50
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:58
   def on_new_investigation; end
 
   private
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:77
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:153
   def bad_style; end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:61
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:69
   def check(comment); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:73
-  def ignore_whitespace(str); end
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:98
+  def collection_count(types_explainer); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:85
+  # yard 0.9.46 reads `Hash<K, V>` as a Hash, whose only short form is `{K => V}`.
+  #
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:120
+  def hash_braces(type); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:161
   def include_yard_tag?(comment); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:89
+  def named_collection_count(type); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:146
+  def parses?(type); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:102
+  def restyle(type); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:129
+  def rewrite_innermost_hash_angle(type); end
+
+  # yard names `<T>` and `Array<T>` alike, so only the source shows which is written.
+  # Each Array or Hash named in the source is also a node in yard's tree, so fewer
+  # named ones than nodes means at least one is written without its name.
+  #
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:83
+  def wrong_style?(type, types_explainer); end
 end
+
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:50
+RuboCop::Cop::YARD::CollectionStyle::IMPLIED_NAME = T.let(T.unsafe(nil), Hash)
+
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_style.rb:52
+RuboCop::Cop::YARD::CollectionStyle::SPELLING = T.let(T.unsafe(nil), Regexp)
 
 # @example common
 #   # bad
@@ -104,47 +134,101 @@ class RuboCop::Cop::YARD::CollectionType < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:30
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:40
   def on_new_investigation; end
 
   private
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:42
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:52
   def check_mismatch_collection_type(comment, docstring); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:48
-  def check_mismatch_collection_type_one(comment, types_explainer); end
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:59
+  def check_mismatch_collection_type_one(comment, types_explainer, target); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:111
-  def correct_tag_type(corrector, comment, types_explainer); end
-
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:115
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:141
   def include_yard_tag?(comment); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:119
-  def tag_range_for_comment(comment); end
+  # yard lists collections in the order their openers appear in the type.
+  #
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:133
+  def opener_for(target, tokens, node); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:111
+  def rename_collection(corrector, comment, target, node, name); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:122
+  def rewrite_as_hash(corrector, comment, target, node); end
+end
+
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:30
+class RuboCop::Cop::YARD::CollectionType::Target
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:33
+  def initialize(written, index_in_tag, collections); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:31
+  def collections; end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:31
+  def index_in_tag; end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/collection_type.rb:31
+  def written; end
 end
 
 # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:6
 module RuboCop::Cop::YARD::Helper
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:81
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:171
   def build_docstring(preceding_lines); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:22
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:55
+  def closing_and_commas(tokens, open_index); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:81
+  def collection_nodes(types_explainer); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:68
+  def collection_openers(type, tokens); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:29
   def each_types_explainer(docstring, &block); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:7
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:11
   def extract_tag_types(tag); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:77
+  # GroupType and IntersectionType need yard 0.9.46 or later.
+  #
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:94
+  def group_members(types_explainer); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:167
   def inline_comment?(comment); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:18
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:106
+  def key_value_braces(type, tokens, open_index, name_start, prefix); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:25
   def parse_type(type); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:38
-  def styled_string(types_explainer); end
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:122
+  def replace_tag_type(corrector, comment, index, type, corrected); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:155
+  def tag_range_for_comment(comment); end
+
+  # Counts only square brackets, so it works even when the types inside don't parse.
+  #
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:140
+  def tag_type_bounds(source); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:45
+  def type_tokens(source); end
 end
+
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:7
+RuboCop::Cop::YARD::Helper::LITERAL_OR_DUCK_TYPE = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/helper.rb:9
+RuboCop::Cop::YARD::Helper::TYPE_TOKEN = T.let(T.unsafe(nil), Regexp)
 
 # @example meaningless tag
 #   # bad
@@ -163,32 +247,40 @@ end
 #   # good
 #   CONST = 1
 #
-#   # good (Struct/Data constant assignments accept @param)
+#   # good (Struct/Data constant assignments and subclasses accept @param)
 #   # @param name [String]
 #   # @param age [Integer]
 #   Person = Struct.new(:name, :age, keyword_init: true)
 #
-# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:27
+#   # good
+#   # @param name [String]
+#   class Person < Data.define(:name)
+#   end
+#
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:32
 class RuboCop::Cop::YARD::MeaninglessTag < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::YARD::Helper
   include ::RuboCop::Cop::RangeHelp
   include ::RuboCop::Cop::DocumentationComment
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:48
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:59
   def check(node); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:46
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:57
   def on_casgn(node); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:42
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:53
   def on_class(node); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:45
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:56
   def on_module(node); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:35
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:49
   def struct_or_data_definition?(param0 = T.unsafe(nil)); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/meaningless_tag.rb:40
+  def struct_or_data_new?(param0 = T.unsafe(nil)); end
 end
 
 # @example mismatch name
@@ -232,7 +324,7 @@ class RuboCop::Cop::YARD::MismatchName < ::RuboCop::Cop::Base
   # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/mismatch_name.rb:165
   def find_by_tag(preceding_lines, tag, i); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/mismatch_name.rb:190
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/mismatch_name.rb:191
   def include_overload_tag?(docstring); end
 
   # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/mismatch_name.rb:120
@@ -259,33 +351,49 @@ end
 #   # @param name [String]
 #   Person = Struct.new(:name)
 #
-# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:20
+#   # bad
+#   # @!attribute name [String]
+#   class Person < Data.define(:name)
+#   end
+#
+#   # good
+#   # @param name [String]
+#   class Person < Data.define(:name)
+#   end
+#
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:30
 class RuboCop::Cop::YARD::StructParamTag < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:37
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:53
   def on_casgn(node); end
 
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:30
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:66
+  def on_class(node); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:49
   def struct_or_data_definition?(param0 = T.unsafe(nil)); end
+
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:40
+  def struct_or_data_new?(param0 = T.unsafe(nil)); end
 
   private
 
   # The comment block that ends on the line right above the node
   #
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:54
+  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:71
   def preceding_comments(node); end
 end
 
-# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:24
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:34
 RuboCop::Cop::YARD::StructParamTag::ATTRIBUTE = T.let(T.unsafe(nil), Regexp)
 
 # `@!attribute name [Type] text`, which maps onto `@param` one to one
 #
-# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:26
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:36
 RuboCop::Cop::YARD::StructParamTag::CORRECTABLE_ATTRIBUTE = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:23
+# pkg:gem/rubocop-yard#lib/rubocop/cop/yard/struct_param_tag.rb:33
 RuboCop::Cop::YARD::StructParamTag::MSG = T.let(T.unsafe(nil), String)
 
 # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/tag_type_position.rb:6
@@ -333,9 +441,6 @@ class RuboCop::Cop::YARD::TagTypeSyntax < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/tag_type_syntax.rb:46
   def include_yard_tag?(comment); end
-
-  # pkg:gem/rubocop-yard#lib/rubocop/cop/yard/tag_type_syntax.rb:50
-  def tag_range_for_comment(comment); end
 end
 
 # pkg:gem/rubocop-yard#lib/rubocop/yard/version.rb:4

@@ -37,8 +37,8 @@ Gem::Specification.new do |spec|
   spec.require_paths = ['lib']
 
   # Runtime dependencies
-  spec.add_dependency('down', '~> 6.0')
-  spec.add_dependency('faraday', '~> 2.15')
+  spec.add_dependency('down', '~> 6.1')
+  spec.add_dependency('faraday', '~> 2.16')
   spec.add_dependency('nokogiri', '~> 1.19')
   spec.add_dependency('sorbet-runtime', '~> 0.6')
   spec.add_dependency('thor', '~> 1.5')
@@ -60,11 +60,11 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency('rubocop-rspec', '~> 3.10')
   spec.add_development_dependency('rubocop-sorbet', '~> 0.17')
   spec.add_development_dependency('rubocop-thread_safety', '~> 0.8')
-  spec.add_development_dependency('rubocop-yard', '~> 1.3')
+  spec.add_development_dependency('rubocop-yard', '~> 1.5')
   spec.add_development_dependency('simplecov', '~> 1.3')
   spec.add_development_dependency('sorbet', '~> 0.6')
   spec.add_development_dependency('tapioca', '~> 0.20')
-  spec.add_development_dependency('webmock', '~> 4.0')
-  spec.add_development_dependency('yard', '~> 0.9')
+  spec.add_development_dependency('webmock', '~> 5.1')
+  spec.add_development_dependency('yard', '~> 0.9.47')
   spec.add_development_dependency('yard-sorbet', '~> 0.9')
 end

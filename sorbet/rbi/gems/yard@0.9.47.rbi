@@ -3610,65 +3610,65 @@ class YARD::CodeObjects::Proxy
 
   # @return [Boolean]
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:118
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:130
   def <=>(other); end
 
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:134
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:146
   def ==(other); end
 
   # @return [Boolean]
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:113
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:125
   def ===(other); end
 
   # Returns the class name of the object the proxy is mimicking, if
   # resolved. Otherwise returns +Proxy+.
   # @return [Class] the resolved object's class or +Proxy+
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:142
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:154
   def class; end
 
   # @return [Boolean]
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:127
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:139
   def equal?(other); end
 
   # @return [Integer] the object's hash value (for equality checking)
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:137
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:149
   def hash; end
 
   # Returns a text representation of the Proxy
   # @return [String] the object's #inspect method or P(OBJECTPATH)
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:91
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:103
   def inspect; end
 
   # @return [Boolean]
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:161
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:173
   def instance_of?(klass); end
 
   # @return [Boolean]
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:108
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:120
   def is_a?(klass); end
 
   # @return [Boolean]
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:166
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:178
   def kind_of?(klass); end
 
   # Dispatches the method to the resolved object.
   #
   # @raise [ProxyMethodError] if the proxy cannot find the real object
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:178
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:190
   def method_missing(meth, *args, &block); end
 
   # (see Base#name)
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:85
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:97
   def name(prefix = T.unsafe(nil)); end
 
   # pkg:gem/yard#lib/yard/code_objects/proxy.rb:27
@@ -3683,26 +3683,26 @@ class YARD::CodeObjects::Proxy
   # @return [String] the assumed path of the proxy (or the real path
   #   of the resolved object)
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:100
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:112
   def path; end
 
   # @return [Boolean]
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:171
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:183
   def respond_to?(meth, include_private = T.unsafe(nil)); end
 
   # This class is never a root object
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:200
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:212
   def root?; end
 
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:105
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:117
   def title; end
 
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:103
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:115
   def to_s; end
 
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:104
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:116
   def to_str; end
 
   # Returns the type of the proxy. If it cannot be resolved at the
@@ -3711,24 +3711,24 @@ class YARD::CodeObjects::Proxy
   # @return [Symbol] the Proxy's type
   # @see #type=
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:151
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:163
   def type; end
 
   # Allows a parser to infer the type of the proxy by its path.
   # @param [#to_sym] type the proxy's inferred type
   # @return [void]
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:158
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:170
   def type=(type); end
 
   private
 
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:228
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:240
   def proxy_path; end
 
   # @note this method fixes a bug in 1.9.2: https://gist.github.com/437136
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:205
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:217
   def to_ary; end
 
   # Attempts to find the object that this unresolved object
@@ -3737,7 +3737,7 @@ class YARD::CodeObjects::Proxy
   #
   # @return [Base, nil] the registered code object or nil
   #
-  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:212
+  # pkg:gem/yard#lib/yard/code_objects/proxy.rb:224
   def to_obj; end
 
   class << self
@@ -10239,22 +10239,22 @@ class YARD::Parser::Ruby::RipperParser < ::Ripper
 
   private
 
-  # pkg:gem/yard#lib/yard/parser/ruby/ruby_parser.rb:755
+  # pkg:gem/yard#lib/yard/parser/ruby/ruby_parser.rb:759
   def add_comment(line, node = T.unsafe(nil), before_node = T.unsafe(nil), into = T.unsafe(nil)); end
 
   # pkg:gem/yard#lib/yard/parser/ruby/ruby_parser.rb:286
   def add_token(token, data); end
 
-  # pkg:gem/yard#lib/yard/parser/ruby/ruby_parser.rb:674
+  # pkg:gem/yard#lib/yard/parser/ruby/ruby_parser.rb:678
   def comment_starts_line?(charno); end
 
-  # pkg:gem/yard#lib/yard/parser/ruby/ruby_parser.rb:672
+  # pkg:gem/yard#lib/yard/parser/ruby/ruby_parser.rb:676
   def compile_error(msg); end
 
-  # pkg:gem/yard#lib/yard/parser/ruby/ruby_parser.rb:786
+  # pkg:gem/yard#lib/yard/parser/ruby/ruby_parser.rb:790
   def freeze_tree(node = T.unsafe(nil)); end
 
-  # pkg:gem/yard#lib/yard/parser/ruby/ruby_parser.rb:684
+  # pkg:gem/yard#lib/yard/parser/ruby/ruby_parser.rb:688
   def insert_comments; end
 
   # pkg:gem/yard#lib/yard/parser/ruby/ruby_parser.rb:175
@@ -11441,18 +11441,18 @@ class YARD::RegistryResolver
   # @return [Regexp] the regexp that can be used to split a string on all
   #   occurrences of separator tokens
   #
-  # pkg:gem/yard#lib/yard/registry_resolver.rb:213
+  # pkg:gem/yard#lib/yard/registry_resolver.rb:217
   def split_on_separators_match; end
 
   # @return [Regexp] the regexp match of the default separator
   #
-  # pkg:gem/yard#lib/yard/registry_resolver.rb:201
+  # pkg:gem/yard#lib/yard/registry_resolver.rb:205
   def starts_with_default_separator_match; end
 
   # @return [Regexp] the regexp that matches strings starting with
   #   a separator
   #
-  # pkg:gem/yard#lib/yard/registry_resolver.rb:207
+  # pkg:gem/yard#lib/yard/registry_resolver.rb:211
   def starts_with_separator_match; end
 
   # return [Boolean] if the obj's type matches the provided type.
@@ -15445,7 +15445,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @param [CodeObjects::Base] object the object to get an anchor for
   # @return [String] the anchor for a specific object
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:323
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:342
   def anchor_for(object); end
 
   # Returns the current character set. The default value can be overridden
@@ -15456,13 +15456,13 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] the current character set
   # @since 0.5.4
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:550
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:569
   def charset; end
 
   # Formats a list of objects and links them
   # @return [String] a formatted list of objects
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:434
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:453
   def format_object_name_list(objects); end
 
   # Formats a list of types from a tag.
@@ -15477,7 +15477,7 @@ module YARD::Templates::Helpers::HtmlHelper
   #   as [Type1, Type2, ...] with the types linked
   #   to their respective descriptions.
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:452
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:471
   def format_types(typelist, brackets = T.unsafe(nil)); end
 
   # Escapes HTML entities
@@ -15485,14 +15485,14 @@ module YARD::Templates::Helpers::HtmlHelper
   # @param [String] text the text to escape
   # @return [String] the HTML with escaped entities
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:27
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:46
   def h(text); end
 
   # Converts Asciidoc to HTML
   # @param [String] text input Asciidoc text
   # @return [String] output HTML
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:119
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:138
   def html_markup_asciidoc(text); end
 
   # Converts HTML to HTML
@@ -15500,7 +15500,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] output HTML
   # @since 0.6.0
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:178
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:197
   def html_markup_html(text); end
 
   # Converts Markdown to HTML
@@ -15508,20 +15508,20 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] output HTML
   # @since 0.6.0
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:82
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:101
   def html_markup_markdown(text); end
 
   # @return [String] the same text with no markup
   # @since 0.6.6
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:170
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:189
   def html_markup_none(text); end
 
   # Converts org-mode to HTML
   # @param [String] text input org-mode text
   # @return [String] output HTML
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:112
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:131
   def html_markup_org(text); end
 
   # Converts plaintext to pre-formatted HTML
@@ -15529,7 +15529,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] the output HTML
   # @since 0.6.0
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:156
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:175
   def html_markup_pre(text); end
 
   # Converts RDoc formatting (SimpleMarkup) to HTML
@@ -15537,7 +15537,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] output HTML
   # @since 0.6.0
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:146
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:165
   def html_markup_rdoc(text); end
 
   # Highlights Ruby source. Similar to {#html_syntax_highlight}, but
@@ -15548,7 +15548,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] the highlighted HTML
   # @since 0.7.0
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:189
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:208
   def html_markup_ruby(source); end
 
   # Converts plaintext to regular HTML
@@ -15556,7 +15556,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] the output HTML
   # @since 0.6.0
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:164
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:183
   def html_markup_text(text); end
 
   # Converts Textile to HTML
@@ -15564,7 +15564,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] output HTML
   # @since 0.6.0
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:128
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:147
   def html_markup_textile(text); end
 
   # Converts plaintext to strict Textile (hard breaks)
@@ -15572,7 +15572,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] the output HTML
   # @since 0.6.0
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:138
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:157
   def html_markup_textile_strict(text); end
 
   # Syntax highlights +source+ in language +type+.
@@ -15585,12 +15585,12 @@ module YARD::Templates::Helpers::HtmlHelper
   #   :plain for no syntax highlighting.
   # @return [String] the highlighted source
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:209
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:228
   def html_syntax_highlight(source, type = T.unsafe(nil)); end
 
   # @return [String] unhighlighted source
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:220
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:239
   def html_syntax_highlight_plain(source); end
 
   # Turns text into HTML using +markup+ style formatting.
@@ -15600,48 +15600,48 @@ module YARD::Templates::Helpers::HtmlHelper
   #   To add a custom markup type, see {MarkupHelper}
   # @return [String] the HTML
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:61
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:80
   def htmlify(text, markup = T.unsafe(nil)); end
 
   # @return [String] HTMLified text as a single line (paragraphs removed)
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:194
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:213
   def htmlify_line(*args); end
 
   # Inserts an include link while respecting inlining
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:272
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:291
   def insert_include(text, markup = T.unsafe(nil)); end
 
   # (see BaseHelper#link_file)
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:246
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:265
   def link_file(filename, title = T.unsafe(nil), anchor = T.unsafe(nil)); end
 
   # (see BaseHelper#link_include_file)
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:258
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:277
   def link_include_file(file); end
 
   # (see BaseHelper#link_include_object)
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:267
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:286
   def link_include_object(obj); end
 
   # (see BaseHelper#link_object)
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:277
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:296
   def link_object(obj, title = T.unsafe(nil), anchor = T.unsafe(nil), relative = T.unsafe(nil)); end
 
   # (see BaseHelper#link_url)
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:308
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:327
   def link_url(url, title = T.unsafe(nil), params = T.unsafe(nil)); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:376
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:395
   def mtime(_file); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:375
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:394
   def mtime_url(obj, anchor = T.unsafe(nil), relative = T.unsafe(nil)); end
 
   # Resolves any text in the form of +{Name}+ to the object specified by
@@ -15654,7 +15654,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @param [String] text the text to resolve links in
   # @return [String] HTML with linkified references
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:235
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:254
   def resolve_links(text); end
 
   # Formats the signature of method +meth+.
@@ -15667,7 +15667,7 @@ module YARD::Templates::Helpers::HtmlHelper
   #   ("name=" instead of "name")
   # @return [String] the formatted method signature
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:505
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:524
   def signature(meth, link = T.unsafe(nil), show_extras = T.unsafe(nil), full_attr_name = T.unsafe(nil)); end
 
   # Get the return types for a method signature.
@@ -15677,7 +15677,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] the signature types
   # @since 0.5.3
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:468
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:487
   def signature_types(meth, link = T.unsafe(nil)); end
 
   # Returns the URL for an object.
@@ -15687,7 +15687,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @param [Boolean] relative use a relative or absolute link
   # @return [String] the URL location of the object
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:344
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:363
   def url_for(obj, anchor = T.unsafe(nil), relative = T.unsafe(nil)); end
 
   # Returns the URL for a specific file
@@ -15696,7 +15696,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @param [String] anchor optional anchor
   # @return [String] the URL pointing to the file
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:383
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:402
   def url_for_file(filename, anchor = T.unsafe(nil)); end
 
   # Returns the URL for the frameset page
@@ -15704,7 +15704,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] the URL pointing to the frames page
   # @since 0.8.0
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:410
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:429
   def url_for_frameset; end
 
   # Returns the URL for the alphabetic index page
@@ -15712,7 +15712,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] the URL pointing to the first main page the
   #   user should see.
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:426
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:445
   def url_for_index; end
 
   # Returns the URL for a list type
@@ -15721,7 +15721,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] the URL pointing to the list
   # @since 0.8.0
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:402
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:421
   def url_for_list(type); end
 
   # Returns the URL for the main page (README or alphabetic index)
@@ -15729,7 +15729,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] the URL pointing to the first main page the
   #   user should see.
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:418
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:437
   def url_for_main; end
 
   private
@@ -15737,7 +15737,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # Converts a {CodeObjects::MethodObject} into an overload object
   # @since 0.5.3
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:629
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:648
   def convert_method_to_overload(meth); end
 
   # Parses code block's HTML attributes in order to detect the programming
@@ -15748,7 +15748,7 @@ module YARD::Templates::Helpers::HtmlHelper
   #   element
   # @return [String, nil] detected programming language
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:689
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:708
   def detect_lang_in_codeblock_attributes(pre_html_attrs, code_html_attrs); end
 
   # Parses code blocks out of html and performs syntax highlighting
@@ -15758,7 +15758,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @return [String] highlighted html
   # @see #html_syntax_highlight
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:660
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:679
   def parse_codeblocks(html); end
 
   # Parses !!!lang out of codeblock, returning the codeblock language
@@ -15769,10 +15769,10 @@ module YARD::Templates::Helpers::HtmlHelper
   #   remaining source
   # @since 0.7.5
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:644
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:663
   def parse_lang_for_codeblock(source); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:575
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:594
   def resolve_links_in_text(text); end
 
   # Converts a set of hash options into HTML attributes for a tag
@@ -15780,7 +15780,7 @@ module YARD::Templates::Helpers::HtmlHelper
   # @param [Hash{String => String}] opts the tag options
   # @return [String] the tag attributes of an HTML tag
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:623
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:642
   def tag_attrs(opts = T.unsafe(nil)); end
 
   # Escapes a URL
@@ -15788,11 +15788,11 @@ module YARD::Templates::Helpers::HtmlHelper
   # @param [String] text the URL
   # @return [String] the escaped URL
   #
-  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:35
+  # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:54
   def urlencode(text); end
 
   class << self
-    # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:51
+    # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:70
     def urlencode(text); end
   end
 end
@@ -15801,6 +15801,13 @@ end
 #
 # pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:19
 YARD::Templates::Helpers::HtmlHelper::ASCIIDOC_ATTRIBUTES = T.let(T.unsafe(nil), Hash)
+
+# The Commonmarker 1.x and 2.x defaults. Commonmarker 3.0 defaults to
+# plain CommonMark, so these are passed explicitly to keep the same output.
+# @private
+#
+# pkg:gem/yard#lib/yard/templates/helpers/html_helper.rb:24
+YARD::Templates::Helpers::HtmlHelper::COMMONMARKER_OPTIONS = T.let(T.unsafe(nil), Hash)
 
 # @private
 #
@@ -15877,10 +15884,10 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
 
   private
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2107
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2118
   def append_folded_codepoint(buffer, codepoint); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2080
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2091
   def ascii_only_compat?(text); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1602
@@ -15898,10 +15905,10 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1136
   def block_boundary?(line); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1992
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2003
   def blockquote_open_fence?(quoted_lines); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2008
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2019
   def blockquote_paragraph_context?(quoted_lines); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:958
@@ -15913,22 +15920,22 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:924
   def colon_indented_code_block_start?(lines, index); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1928
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1939
   def consume_columns(text, columns, start_column = T.unsafe(nil), normalize_remaining = T.unsafe(nil)); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1763
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1774
   def contains_nested_link?(label, placeholders); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1521
   def decode_entities(text); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1855
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1866
   def decode_entity(entity); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1557
   def delimiter_flags(text, run_start, run_end, char); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2072
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2083
   def each_char_compat(text); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1645
@@ -15961,8 +15968,14 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1339
   def find_matching_backtick_run(text, index, length); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1744
-  def find_reference_label_end(text); end
+  # Scans +text+ from +index+ for the "]:" that closes a reference
+  # label. Returns the position of the "]" and nil when it is found;
+  # nil and nil when the label can never close; or nil and the index
+  # to resume from when +text+ runs out first, so that a caller adding
+  # more lines need not rescan what it has already seen.
+  #
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1752
+  def find_reference_label_end(text, index = T.unsafe(nil)); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:728
   def format_emphasis(text); end
@@ -15973,19 +15986,19 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:795
   def format_strikethrough(text); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1873
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1884
   def h(text); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1023
   def heading_id(text); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1836
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1847
   def html_block_end?(type, line); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:962
   def html_block_start?(line, interrupt_paragraph = T.unsafe(nil)); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1819
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1830
   def html_block_type(line, interrupt_paragraph = T.unsafe(nil)); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1513
@@ -16006,7 +16019,7 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:952
   def labeled_list_start?(lines, index); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1981
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1992
   def lazy_blockquote_continuation?(quoted_lines, line); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1614
@@ -16021,16 +16034,16 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:943
   def list_start?(line, interrupt_paragraph = T.unsafe(nil)); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2047
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2058
   def loose_list_item_continuation?(item_lines); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1535
   def normalize_code_span(code); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2022
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2033
   def normalize_heading_line(line); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2018
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2029
   def normalize_paragraph_line(line); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:870
@@ -16039,7 +16052,7 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1548
   def odd_match_disallowed?(opener, closer); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2056
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2067
   def open_fence_in_lines?(lines); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1029
@@ -16102,7 +16115,7 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:238
   def parse_yard_indented_code(lines, index); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1803
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1814
   def percent_encode_url(text, allowed_re); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1451
@@ -16153,13 +16166,13 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1582
   def punctuation_char?(char); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1718
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1721
   def reference_definition_context?(previous_line); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1527
   def reference_definition_continuation?(line); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1738
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1741
   def reference_definition_replacement_line(line, prefix); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:884
@@ -16177,10 +16190,10 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1129
   def same_list_type?(base, other); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1885
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1896
   def scan_leading_columns(text); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1905
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1916
   def scan_padding_columns(text, index, start_column); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1252
@@ -16189,13 +16202,13 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:901
   def setext_underline_line?(line); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2026
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2037
   def split_blockquote_prefix(line); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1881
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1892
   def split_lines(text); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1726
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1729
   def split_reference_container_prefix(line); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:976
@@ -16204,7 +16217,7 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:817
   def store_placeholder(placeholders, html); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2042
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2053
   def strip_blockquote_marker(line); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1064
@@ -16228,13 +16241,13 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:897
   def thematic_break?(line); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1791
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1802
   def unclosed_reference_title?(text); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1877
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1888
   def unescape_markdown_punctuation(text); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2096
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2107
   def unicode_casefold_compat(text); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1588
@@ -16246,7 +16259,7 @@ class YARD::Templates::Helpers::Markup::HybridMarkdown
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:997
   def unindent_indented_code(lines); end
 
-  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2088
+  # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:2099
   def utf8_bytes(char); end
 
   # pkg:gem/yard#lib/yard/templates/helpers/markup/hybrid_markdown.rb:1578
@@ -17236,17 +17249,17 @@ class YARD::Verifier
   # @return [Array<CodeObjects::Base>] a list of code objects that match
   #   the verifier.
   #
-  # pkg:gem/yard#lib/yard/verifier.rb:91
+  # pkg:gem/yard#lib/yard/verifier.rb:93
   def run(list); end
 
   protected
 
-  # pkg:gem/yard#lib/yard/verifier.rb:99
+  # pkg:gem/yard#lib/yard/verifier.rb:107
   def o; end
 
   # @return [CodeObjects::Base] the current object being tested
   #
-  # pkg:gem/yard#lib/yard/verifier.rb:98
+  # pkg:gem/yard#lib/yard/verifier.rb:106
   def object; end
 
   private
@@ -17255,7 +17268,7 @@ class YARD::Verifier
   # as Ruby code
   # @return [void]
   #
-  # pkg:gem/yard#lib/yard/verifier.rb:130
+  # pkg:gem/yard#lib/yard/verifier.rb:145
   def create_method_from_expressions; end
 
   # Modifies nil to not throw NoMethodErrors. This allows
@@ -17265,7 +17278,7 @@ class YARD::Verifier
   #
   # @return [void]
   #
-  # pkg:gem/yard#lib/yard/verifier.rb:112
+  # pkg:gem/yard#lib/yard/verifier.rb:120
   def modify_nilclass; end
 
   # Parses a single expression, handling some of the DSL syntax.
@@ -17275,17 +17288,18 @@ class YARD::Verifier
   #
   # @return [String] the parsed expression
   #
-  # pkg:gem/yard#lib/yard/verifier.rb:145
+  # pkg:gem/yard#lib/yard/verifier.rb:160
   def parse_expression(expr); end
 
-  # Returns the state of NilClass back to normal
+  # Returns the state of NilClass back to normal, once every
+  # {#modify_nilclass} has been matched by a call to this.
   # @return [void]
   #
-  # pkg:gem/yard#lib/yard/verifier.rb:120
+  # pkg:gem/yard#lib/yard/verifier.rb:132
   def unmodify_nilclass; end
 end
 
 # @private
 #
-# pkg:gem/yard#lib/yard/verifier.rb:104
+# pkg:gem/yard#lib/yard/verifier.rb:112
 YARD::Verifier::NILCLASS_METHODS = T.let(T.unsafe(nil), Array)
